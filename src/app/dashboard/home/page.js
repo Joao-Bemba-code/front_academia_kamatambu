@@ -1452,7 +1452,10 @@ function CrescimentoChart({ matriculas }) {
 
   const chartLeft = 52
   const chartRight = 680
-  const chartTop = 20
+  // Faixa reservada no topo para o cabeçalho de cada mês (total + mês + ano).
+  // Antes o total era desenhado em topDayY - 16; em meses de 31 dias isso dava
+  // y = 4 e o número ficava cortado/no limite do SVG.
+  const chartTop = 92
   const chartBottom = 520
   const chartH = chartBottom - chartTop
   const chartW = chartRight - chartLeft
@@ -1504,10 +1507,10 @@ function CrescimentoChart({ matriculas }) {
       </div>
 
       <div className="relative px-5 pb-6 overflow-x-auto">
-        <div className="relative border-l-2 border-b-2 border-gray-300" style={{ height: 480 }}>
+        <div className="relative border-l-2 border-b-2 border-gray-300" style={{ height: 480, minWidth: 640 }}>
           <svg
             ref={svgRef}
-            viewBox="0 0 720 600"
+            viewBox="0 0 720 540"
             className="w-full h-full"
             preserveAspectRatio="xMidYMid meet"
             onMouseLeave={() => setHoveredBar(null)}
@@ -1563,6 +1566,7 @@ function CrescimentoChart({ matriculas }) {
               const bottomDayY = dayToY(1)
               const fullH = bottomDayY - topDayY
               const colColor = COLORS[bar.index % COLORS.length]
+              const tooltipExtra = bar.diasComInscricao.length > 0 ? 16 : 0
 
               return (
                 <g key={bar.index} onMouseEnter={() => setHoveredBar(bar.index)} onMouseLeave={() => setHoveredBar(null)} style={{ cursor: 'pointer' }}>
@@ -1592,7 +1596,7 @@ function CrescimentoChart({ matriculas }) {
                           opacity={hov ? 1 : 0.9}
                         />
                         {d.count > 1 && (
-                          <text x={barX + barW + 8} y={y + 4} fill={colColor} fontSize="11" fontWeight="800" fontFamily="JetBrains Mono, monospace" opacity={hov ? 1 : 0.7}>
+                          <text x={bar.cx + 10} y={y + 4} textAnchor="start" fill={colColor} fontSize="10" fontWeight="800" fontFamily="JetBrains Mono, monospace" opacity={hov ? 1 : 0.75}>
                             {d.count}x
                           </text>
                         )}
@@ -1600,17 +1604,26 @@ function CrescimentoChart({ matriculas }) {
                     )
                   })}
 
-                  <text x={bar.cx} y={topDayY - 16} textAnchor="middle" fill={hov ? colColor : '#6b7280'} fontSize={hov ? '16' : '13'} fontWeight="800" fontFamily="JetBrains Mono, monospace" style={{ transition: 'all 0.2s' }}>
-                    {bar.total}
-                  </text>
-
-                  <rect x={bar.cx - 32} y={chartBottom + 10} width="64" height="30" rx="8" fill={hov ? colColor : '#f1f5f9'} style={{ transition: 'all 0.25s' }} />
-                  <text x={bar.cx} y={chartBottom + 30} textAnchor="middle" fill={hov ? 'white' : '#374151'} fontSize="13" fontWeight="800" fontFamily="JetBrains Mono, monospace" letterSpacing="1" style={{ transition: 'all 0.25s' }}>
-                    {bar.mes}
-                  </text>
-                  <text x={bar.cx} y={chartBottom + 50} textAnchor="middle" fill="#94a3b8" fontSize="10" fontFamily="JetBrains Mono, monospace">
-                    {bar.year}
-                  </text>
+                  {/* Cabeçalho do mês: total bem visível, depois mês e ano,
+                      sempre dentro da faixa reservada acima da grelha. */}
+                  <g>
+                    <rect
+                      x={bar.cx - 42} y={8} width="84" height="68" rx="10"
+                      fill={hov ? colColor : '#f8fafc'}
+                      stroke={hov ? colColor : '#e2e8f0'}
+                      strokeWidth="1"
+                      style={{ transition: 'all 0.25s' }}
+                    />
+                    <text x={bar.cx} y={40} textAnchor="middle" fill={hov ? 'white' : '#0f172a'} fontSize="20" fontWeight="800" fontFamily="JetBrains Mono, monospace" style={{ transition: 'all 0.25s' }}>
+                      {bar.total}
+                    </text>
+                    <text x={bar.cx} y={58} textAnchor="middle" fill={hov ? 'white' : colColor} fontSize="12" fontWeight="800" fontFamily="JetBrains Mono, monospace" style={{ transition: 'all 0.25s' }}>
+                      {bar.mes}
+                    </text>
+                    <text x={bar.cx} y={71} textAnchor="middle" fill={hov ? '#e2e8f0' : '#94a3b8'} fontSize="9" fontFamily="JetBrains Mono, monospace">
+                      {bar.year}
+                    </text>
+                  </g>
 
                   {hov && (
                     <>
@@ -1618,12 +1631,12 @@ function CrescimentoChart({ matriculas }) {
                       <line x1={chartLeft} y1={bottomDayY} x2={chartRight} y2={bottomDayY} stroke={colColor} strokeWidth="0.5" strokeDasharray="6 4" opacity="0.3" />
                       <line x1={bar.cx} y1={chartTop} x2={bar.cx} y2={chartBottom} stroke={colColor} strokeWidth="0.5" strokeDasharray="6 4" opacity="0.2" />
                       <g className="animate-tooltip-pop">
-                        <rect x={bar.cx - 80} y={chartTop - 2} width="160" height={52 + (bar.diasComInscricao.length > 0 ? 16 : 0)} rx="10" fill="#1e293b" style={{ filter: 'drop-shadow(0 6px 20px rgba(0,0,0,0.3))' }} />
-                        <polygon points={`${bar.cx - 5},${chartTop + 50 + (bar.diasComInscricao.length > 0 ? 16 : 0)} ${bar.cx + 5},${chartTop + 50 + (bar.diasComInscricao.length > 0 ? 16 : 0)} ${bar.cx},${chartTop + 58 + (bar.diasComInscricao.length > 0 ? 16 : 0)}`} fill="#1e293b" />
-                        <text x={bar.cx} y={chartTop + 22} textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="600">{bar.mes} {bar.year}</text>
-                        <text x={bar.cx} y={chartTop + 40} textAnchor="middle" fill="white" fontSize="14" fontWeight="700" fontFamily="JetBrains Mono, monospace">{bar.total} inscrito{bar.total !== 1 ? 's' : ''}</text>
+                        <rect x={bar.cx - 80} y={chartTop + 6} width="160" height={52 + tooltipExtra} rx="10" fill="#1e293b" style={{ filter: 'drop-shadow(0 6px 20px rgba(0,0,0,0.3))' }} />
+                        <polygon points={`${bar.cx - 5},${chartTop + 58 + tooltipExtra} ${bar.cx + 5},${chartTop + 58 + tooltipExtra} ${bar.cx},${chartTop + 66 + tooltipExtra}`} fill="#1e293b" />
+                        <text x={bar.cx} y={chartTop + 30} textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="600">{bar.mes} {bar.year}</text>
+                        <text x={bar.cx} y={chartTop + 48} textAnchor="middle" fill="white" fontSize="14" fontWeight="700" fontFamily="JetBrains Mono, monospace">{bar.total} inscrito{bar.total !== 1 ? 's' : ''}</text>
                         {bar.diasComInscricao.length > 0 && (
-                          <text x={bar.cx} y={chartTop + 56} textAnchor="middle" fill="#a5b4fc" fontSize="10" fontFamily="JetBrains Mono, monospace">
+                          <text x={bar.cx} y={chartTop + 64} textAnchor="middle" fill="#a5b4fc" fontSize="10" fontFamily="JetBrains Mono, monospace">
                             dias: {bar.diasComInscricao.map(d => d.dia).join(', ')}
                           </text>
                         )}
