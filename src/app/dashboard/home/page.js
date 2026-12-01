@@ -765,8 +765,8 @@ function ViewModal({ isOpen, onClose, data, type }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#c5c6cd]/50">
-                {meses.length > 0 ? meses.map((m) => (
-                  <tr key={m.id} className="hover:bg-[#f7f9fb]">
+                {meses.length > 0 ? meses.map((m, index) => (
+                  <tr key={m.id || m.ref_mes || index} className="hover:bg-[#f7f9fb]">
                     <td className="px-2 sm:px-3 py-1 sm:py-2 text-[#091426] font-medium">{m.label}</td>
                     <td className="px-2 sm:px-3 py-1 sm:py-2 text-[#45474c]">{m.data_vencimento ? new Date(m.data_vencimento).toLocaleDateString('pt-PT') : 'Não definida'}</td>
                     <td className="px-2 sm:px-3 py-1 sm:py-2 font-semibold text-[#091426]">{formatarMoeda(m.valor)}</td>
@@ -2566,6 +2566,11 @@ function GraficoInadimplencia({ inadimplentes, dividas, onGerarNotaCobranca }) {
                       <span className="text-[8px] text-amber-500">dados parciais</span>
                     )}
                   </div>
+                  {parseFloat(aluno.recebido || 0) > 0 && (
+                    <p className="text-[9px] text-emerald-700 mt-0.5">
+                      Já pago: {formatKz(aluno.recebido)} · Falta: {formatKz(aluno.debito)}
+                    </p>
+                  )}
                 </div>
               )
             })}
@@ -3282,8 +3287,8 @@ function TesourariaTab({
                         <div className="flex flex-col">
                           <span className="font-bold text-red-600">{d.total_meses_devidos} {d.total_meses_devidos === 1 ? 'mês' : 'meses'}</span>
                           <div className="mt-0.5 flex flex-wrap gap-0.5">
-                            {d.meses.slice(0, 3).map((m) => (
-                              <span key={m.id} className={`inline-block rounded px-1 py-0.5 text-[7px] sm:text-[9px] font-medium ${m.vencida ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`}>
+                            {d.meses.slice(0, 3).map((m, index) => (
+                              <span key={m.id || m.ref_mes || index} className={`inline-block rounded px-1 py-0.5 text-[7px] sm:text-[9px] font-medium ${m.vencida ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`}>
                                 {m.label}
                               </span>
                             ))}
@@ -5591,7 +5596,7 @@ export default function DashboardHome() {
       const doc = new jsPDF('portrait', 'mm', 'a4')
       const s = statsFinanceiro || {}
       const fmt = (v) => `Kz ${parseFloat(v || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })}`
-      const pagosMes = listaPagamentos.filter(p => (p.status || '').toLowerCase() === 'pago')
+      const pagosMes = listaPagamentos.filter(p => ['pago', 'parcial'].includes((p.status || '').toLowerCase()))
       const arrecadado = month !== 'all' ? pagosMes.reduce((acc, p) => acc + parseFloat(p.valor || 0), 0) : (s.totalArrecadado || 0)
       const dinheiro = month !== 'all' ? pagosMes.filter(p => !p.forma_pagamento || p.forma_pagamento === 'dinheiro' || p.forma_pagamento === '').reduce((acc, p) => acc + parseFloat(p.valor || 0), 0) : (s.totalDinheiro || 0)
       const saidasTotal = month !== 'all' ? listaSaidas.filter(sa => (sa.status || '').toLowerCase() === 'pago').reduce((acc, sa) => acc + parseFloat(sa.valor || 0), 0) : (s.totalSaidas || 0)
@@ -6008,14 +6013,36 @@ export default function DashboardHome() {
       if (turmasRes.success) setTurmas(turmasRes.data)
       if (cursosRes.success) setCursos(cursosRes.data)
       if (formadoresRes.success) setFormadores(formadoresRes.data)
-      if (pagamentosRes.success) setPagamentos(pagamentosRes.data)
+      const listaPagamentos = pagamentosRes.success ? (pagamentosRes.data || []) : []
+      const listaSaidas = saidasRes.success ? (saidasRes.data || []) : []
+      if (pagamentosRes.success) setPagamentos(listaPagamentos)
+      if (saidasRes.success) setSaidas(listaSaidas)
       if (financeiroStatsRes.success) {
-        setStatsFinanceiro(financeiroStatsRes.data)
+        // O saldo é calculado a partir de TODOS os pagamentos recebidos.
+        // Cada registo 'parcial' é somado à parte: pagar uma nova parcela
+        // volta a aumentar o caixa, sem apagar o valor já recebido.
+        const recebidos = listaPagamentos.filter(p => ['pago', 'parcial'].includes(String(p.status || '').toLowerCase()))
+        const totalRecebido = recebidos.reduce((soma, p) => soma + (parseFloat(p.valor) || 0), 0)
+        const totalCancelado = listaPagamentos
+          .filter(p => String(p.status || '').toLowerCase() === 'cancelado')
+          .reduce((soma, p) => soma + (parseFloat(p.valor) || 0), 0)
+        const totalSaidasPagas = listaSaidas
+          .filter(s => String(s.status || '').toLowerCase() === 'pago')
+          .reduce((soma, s) => soma + (parseFloat(s.valor) || 0), 0)
+        const totalDinheiro = recebidos
+          .filter(p => !p.forma_pagamento || p.forma_pagamento === 'dinheiro' || p.forma_pagamento === '')
+          .reduce((soma, p) => soma + (parseFloat(p.valor) || 0), 0)
+        setStatsFinanceiro({
+          ...financeiroStatsRes.data,
+          totalArrecadado: totalRecebido,
+          totalDinheiro: totalDinheiro,
+          totalSaidas: totalSaidasPagas,
+          saldoCaixa: totalRecebido - totalCancelado - totalSaidasPagas
+        })
         setInadimplentes(financeiroStatsRes.data?.inadimplentesList || [])
       }
       if (notasRes.success) setNotas(notasRes.data)
       if (criteriosRes.success) setCriteriosAvaliacao(criteriosRes.data)
-      if (saidasRes.success) setSaidas(saidasRes.data)
       if (salasRes.success) setSalas(salasRes.data)
       if (alugueresRes.success) setAlugueres(alugueresRes.data)
       if (dividasRes.success) {
