@@ -3217,7 +3217,7 @@ function TesourariaTab({
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#091426]">Dívidas de Mensalidades</h2>
-          <p className="text-[10px] sm:text-xs text-[#45474c] mt-0.5">Formandos em cursos com <strong>pagamento mensal</strong> com mensalidades em aberto. Cada mensalidade vence no dia do início da formação (ex.: turma começou dia 23, vence dia 23) e só é considerada dívida depois do dia 15 do mês seguinte, com acréscimo de <strong>Kz 3 000</strong>.</p>
+          <p className="text-[10px] sm:text-xs text-[#45474c] mt-0.5">Formandos em cursos com <strong>pagamento mensal</strong> com mensalidades em aberto. Cada mensalidade vence no dia do início da formação e só é considerada dívida <strong>depois do dia 15 do mês seguinte</strong>, com acréscimo de <strong>Kz 3 000</strong>.</p>
         </div>
         {(dividas || []).length > 0 && (
           <button onClick={onGerarNotasCobrancaAll} className="flex items-center justify-center gap-1.5 rounded-lg border border-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-[#006c49] hover:bg-[#006c49]/5 transition-colors w-full sm:w-auto">
