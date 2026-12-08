@@ -7189,16 +7189,29 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
             </div>
             <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Curso</label><select name="curso" defaultValue={modalData?.curso} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(c => <option key={c.id} value={c.Nome}>{c.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo *</label><select name="tipo" defaultValue={modalData?.tipo || 'mensalidade'} onChange={(e) => setPagoTipo(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="matricula">Matrícula</option><option value="mensalidade">Mensalidade</option><option value="certificado">Certificado</option><option value="taxa">Taxa</option><option value="venda">Venda de Artigos</option><option value="outro">Outro</option></select></div>
+            <div>
+              <label className="text-xs sm:text-sm font-medium text-gray-700">Mês que está a pagar{pagoTipo === 'mensalidade' ? ' *' : ''}</label>
+              <input type="month" name="mes_referencia" required={pagoTipo === 'mensalidade'} defaultValue={modalData ? (modalData.mes_referencia || '') : mesReferenciaAnterior()} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" />
+              <p className="mt-1 text-[10px] leading-tight text-gray-400">Mês da mensalidade que este pagamento liquida. Para pagar dois meses no mesmo mês, registe um pagamento por cada mês (ex.: Novembro e depois Dezembro).</p>
+              {(() => {
+                const nomeSel = (studentSearch || '').trim().toLowerCase()
+                if (!nomeSel) return null
+                const meses = [...new Set((pagamentos || [])
+                  .filter(p => String(p.aluno || '').trim().toLowerCase() === nomeSel && p.mes_referencia)
+                  .map(p => p.mes_referencia))].sort()
+                if (meses.length === 0) return null
+                return (
+                  <p className="mt-1 text-[10px] leading-tight text-[#006c49]">
+                    Já registado para {studentSearch}: {meses.map(formatarMesReferencia).join(', ')}
+                  </p>
+                )
+              })()}
+            </div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento *</label><select name="forma_pagamento" defaultValue={modalData?.forma_pagamento || 'dinheiro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option><option value="importacao_debito">Importação de Débito</option><option value="pos">POS / Terminal</option><option value="cheque">Cheque</option></select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Valor (Kz) *</label><input type="number" step="0.01" name="valor" defaultValue={modalData?.valor} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select key={pagoTipo} name="status" defaultValue={modalData?.status || (pagoTipo === 'venda' ? 'pago' : 'pendente')} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="pago">Pago</option><option value="pendente">Pendente</option><option value="parcial">Parcial</option><option value="cancelado">Cancelado</option></select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Pagamento</label><input type="date" name="data_pagamento" defaultValue={modalData?.data_pagamento || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Vencimento</label><input type="date" name="data_vencimento" defaultValue={modalData?.data_vencimento} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div>
-              <label className="text-xs sm:text-sm font-medium text-gray-700">Mês de Referência</label>
-              <input type="month" name="mes_referencia" defaultValue={modalData ? (modalData.mes_referencia || '') : mesReferenciaAnterior()} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" />
-              <p className="mt-1 text-[10px] leading-tight text-gray-400">Mês que esta cobrança liquida. No curso de inglês paga-se o mês depois de estudar: em Dezembro registe Novembro.</p>
-            </div>
             <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="observacao" defaultValue={modalData?.observacao} rows="2" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
           </div>
         )}
