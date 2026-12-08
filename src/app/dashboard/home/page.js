@@ -67,6 +67,27 @@ import EstoqueTab from './estoque_tab'
 // ========== URL BASE DA API ==========
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
 
+// ========== MÊS DE REFERÊNCIA (cobrança manual) ==========
+// No curso de inglês paga-se o mês depois de estudar: em Dezembro regista-se
+// Novembro, em Novembro regista-se Outubro. Por omissão o formulário propõe
+// o mês anterior.
+function mesReferenciaAnterior() {
+  const d = new Date()
+  d.setDate(1)
+  d.setMonth(d.getMonth() - 1)
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+}
+
+function formatarMesReferencia(ref) {
+  if (!ref) return 'Não informado'
+  const partes = String(ref).split('-')
+  if (partes.length !== 2) return ref
+  const d = new Date(parseInt(partes[0]), parseInt(partes[1]) - 1, 1)
+  if (isNaN(d.getTime())) return ref
+  const label = d.toLocaleString('pt-PT', { month: 'long', year: 'numeric' })
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
 // ========== TOAST NOTIFICATION ==========
 function Toast({ message, type, onClose }) {
   useEffect(() => {
@@ -274,7 +295,7 @@ function ViewModal({ isOpen, onClose, data, type }) {
         </div>
         <div className="space-y-0.5 sm:space-y-1">
           <p className="text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Forma de Pagamento</p>
-          <p className="text-sm sm:text-base text-gray-900">{data.forma_pagamento || 'Dinheiro'}</p>
+          <p className="text-sm sm:text-base text-gray-900">{{dinheiro:'Dinheiro',transferencia:'Transferência',deposito:'Depósito',multicaixa:'Multicaixa',importacao_debito:'Importação de Débito',pos:'POS / Terminal',cheque:'Cheque'}[data.forma_pagamento] || data.forma_pagamento || 'Dinheiro'}</p>
         </div>
         <div className="space-y-0.5 sm:space-y-1">
           <p className="text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</p>
@@ -293,6 +314,10 @@ function ViewModal({ isOpen, onClose, data, type }) {
         <div className="space-y-0.5 sm:space-y-1">
           <p className="text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Vencimento</p>
           <p className="text-sm sm:text-base text-gray-900">{data.data_vencimento ? new Date(data.data_vencimento).toLocaleDateString('pt-PT') : 'Não informado'}</p>
+        </div>
+        <div className="space-y-0.5 sm:space-y-1">
+          <p className="text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Mês de Referência</p>
+          <p className="text-sm sm:text-base text-gray-900">{formatarMesReferencia(data.mes_referencia)}</p>
         </div>
         <div className="space-y-0.5 sm:space-y-1 col-span-full">
           <p className="text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Observação</p>
@@ -341,7 +366,7 @@ function ViewModal({ isOpen, onClose, data, type }) {
         </div>
         <div className="space-y-0.5 sm:space-y-1">
           <p className="text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Forma de Pagamento</p>
-          <p className="text-sm sm:text-base text-gray-900">{data.forma_pagamento || 'Não informado'}</p>
+          <p className="text-sm sm:text-base text-gray-900">{{dinheiro:'Dinheiro',transferencia:'Transferência',deposito:'Depósito',multicaixa:'Multicaixa',importacao_debito:'Importação de Débito',pos:'POS / Terminal',cheque:'Cheque'}[data.forma_pagamento] || data.forma_pagamento || 'Não informado'}</p>
         </div>
         <div className="space-y-0.5 sm:space-y-1 col-span-full">
           <p className="text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Observação</p>
@@ -406,7 +431,7 @@ function ViewModal({ isOpen, onClose, data, type }) {
         </div>
         <div className="space-y-0.5 sm:space-y-1">
           <p className="text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Forma de Pagamento</p>
-          <p className="text-sm sm:text-base text-gray-900">{data.Forma_Pagamento || 'Dinheiro'}</p>
+          <p className="text-sm sm:text-base text-gray-900">{{dinheiro:'Dinheiro',transferencia:'Transferência',deposito:'Depósito',multicaixa:'Multicaixa',importacao_debito:'Importação de Débito',pos:'POS / Terminal',cheque:'Cheque'}[data.Forma_Pagamento] || data.Forma_Pagamento || 'Dinheiro'}</p>
         </div>
         <div className="space-y-0.5 sm:space-y-1">
           <p className="text-[10px] sm:text-xs font-medium text-gray-500 uppercase tracking-wider">Registado por</p>
@@ -885,7 +910,7 @@ function ConfirmModal({ isOpen, onClose, onConfirm, title, message, isLoading })
 }
 
 // ========== FORM MODAL ==========
-function FormModal({ isOpen, onClose, title, children, onSubmit, isLoading }) {
+function FormModal({ isOpen, onClose, title, children, onSubmit, isLoading, submitLabel = 'Salvar' }) {
   if (!isOpen) return null
 
   return (
@@ -904,7 +929,7 @@ function FormModal({ isOpen, onClose, title, children, onSubmit, isLoading }) {
               Cancelar
             </button>
             <button type="submit" disabled={isLoading} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50 order-1 sm:order-2">
-              {isLoading ? <Loader2 className="size-4 animate-spin" /> : 'Salvar'}
+              {isLoading ? <Loader2 className="size-4 animate-spin" /> : submitLabel}
             </button>
           </div>
         </form>
@@ -2742,6 +2767,192 @@ function MatriculasModal({ isOpen, onClose, matriculas, onView, onEdit, onDelete
   )
 }
 
+// ========== MODAL: NOTA DE COBRANÇA (escolher formando e o mês a cobrar) ==========
+function NotaCobrancaModal({ isOpen, dividas, dividaInicial, matriculas, cursos, onClose, onGerar }) {
+  const [alunoKey, setAlunoKey] = useState('')
+  const [mes, setMes] = useState(mesReferenciaAnterior())
+  const [valor, setValor] = useState('')
+
+  const chave = (nome) => String(nome || '').trim().toLowerCase()
+
+  // Todos os formandos que podem ser cobrados: cursos com pagamento mensal,
+  // excluindo quem já desistiu. Devedores entram sempre, mesmo com as
+  // matrículas ainda a carregar.
+  const formandos = useMemo(() => {
+    const desistentes = new Set(
+      (matriculas || [])
+        .filter(m => String(m.Status || '').trim().toLowerCase().startsWith('desist'))
+        .map(m => chave(m.Nome))
+    )
+    const cursosMensais = new Set((cursos || []).filter(c => c.paga_mensal === 'sim').map(c => c.Nome))
+    const mapa = new Map()
+    ;(matriculas || []).forEach(m => {
+      const nome = String(m.Nome || '').trim()
+      const key = chave(nome)
+      if (!key || desistentes.has(key) || mapa.has(key)) return
+      if (cursosMensais.size > 0 && !cursosMensais.has(m.Curso)) return
+      mapa.set(key, { key, id: m.id, nome, curso: m.Curso, turma: m.Turma, telefone: m.Telefone, dataInicio: m.Data_Matricula })
+    })
+    ;(dividas || []).forEach(d => {
+      const key = chave(d.aluno)
+      if (!key || mapa.has(key)) return
+      mapa.set(key, { key, id: d.id, nome: d.aluno, curso: d.curso, turma: d.turma, telefone: d.telefone })
+    })
+    return [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt'))
+  }, [matriculas, cursos, dividas])
+
+  useEffect(() => {
+    if (!isOpen) return
+    setAlunoKey(dividaInicial ? chave(dividaInicial.aluno) : '')
+    const primeiroMes = (dividaInicial?.meses || []).slice().sort((a, b) => String(a.ref_mes || '').localeCompare(String(b.ref_mes || '')))[0]
+    setMes(primeiroMes ? (primeiroMes.ref_mes || mesReferenciaAnterior()) : mesReferenciaAnterior())
+  }, [isOpen, dividaInicial])
+
+  const formando = formandos.find(f => f.key === alunoKey) || null
+  const divida = formando ? ((dividas || []).find(d => chave(d.aluno) === formando.key) || null) : null
+  const chaveMes = (m) => m.ref_mes || m.label
+
+  const partesMes = mes ? mes.split('-').map(Number) : []
+  const mesValido = partesMes.length === 2 && !isNaN(partesMes[0]) && !isNaN(partesMes[1])
+  const [anoMes, numMes] = mesValido ? partesMes : [0, 0]
+
+  // A mensalidade só é dívida depois do dia 15 do mês seguinte.
+  const vencida = mesValido ? new Date() >= new Date(anoMes, numMes, 15) : false
+
+  // Valor sugerido: o da dívida existente nesse mês; senão a mensalidade do
+  // curso (com o acréscimo de Kz 3 000 caso o mês já esteja vencido).
+  const autoValor = useMemo(() => {
+    if (!formando || !mesValido) return 0
+    const mesDivida = (divida?.meses || []).find(m => chaveMes(m) === mes)
+    if (mesDivida) return parseFloat(mesDivida.valor) || 0
+    const curso = (cursos || []).find(x => x.Nome === formando.curso)
+    let base = parseFloat(curso?.Valor_curso || 0) || 0
+    if (!base && divida?.meses?.length) {
+      const mm = divida.meses[0]
+      base = Math.max(0, parseFloat(mm.valor_base ?? mm.valor) || 0)
+    }
+    if (base > 0 && vencida) base += 3000
+    return base
+  }, [formando, mes, mesValido, vencida, divida, cursos])
+
+  useEffect(() => {
+    if (!isOpen) return
+    setValor(autoValor > 0 ? autoValor.toFixed(2) : '')
+  }, [isOpen, autoValor])
+
+  if (!isOpen) return null
+
+  // Vencimento: dia do início da formação (ou o dia já usado na dívida).
+  const vencimento = (() => {
+    if (!mesValido) return null
+    let dia = 1
+    const mesDivida = (divida?.meses || []).find(m => chaveMes(m) === mes)
+    if (mesDivida?.data_vencimento) dia = new Date(mesDivida.data_vencimento).getDate()
+    else if (formando?.dataInicio) dia = new Date(formando.dataInicio).getDate()
+    if (!dia || isNaN(dia)) dia = 1
+    const ultimoDia = new Date(anoMes, numMes, 0).getDate()
+    return new Date(anoMes, numMes - 1, Math.min(dia, ultimoDia))
+  })()
+
+  const fmtKz = (v) => `Kz ${parseFloat(v || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })}`
+
+  return (
+    <FormModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Nota de Cobrança"
+      submitLabel="Gerar Nota de Cobrança"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const valorNum = parseFloat(valor)
+        if (!formando || !mesValido || !(valorNum > 0)) return
+        const mesesCobranca = [{
+          ref_mes: mes,
+          label: formatarMesReferencia(mes),
+          data_vencimento: vencimento ? `${vencimento.getFullYear()}-${String(vencimento.getMonth() + 1).padStart(2, '0')}-${String(vencimento.getDate()).padStart(2, '0')}` : null,
+          valor: valorNum,
+          valor_base: valorNum,
+          valor_pago: 0,
+          acrescimo: 0,
+          status: vencida ? 'vencida' : 'a_vencer',
+          pago: false,
+          vencida,
+          id: mes
+        }]
+        onGerar({
+          id: formando.id,
+          aluno: formando.nome,
+          curso: formando.curso,
+          turma: formando.turma,
+          telefone: formando.telefone,
+          modulos_curso: divida?.modulos_curso,
+          total_meses_devidos: 1,
+          total_divida: valorNum,
+          meses: mesesCobranca
+        }, mesesCobranca)
+        onClose()
+      }}
+    >
+      <div className="space-y-3">
+        <div>
+          <label className="text-xs sm:text-sm font-medium text-gray-700">Formando *</label>
+          <select value={alunoKey} onChange={(e) => setAlunoKey(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required>
+            <option value="">Selecione o formando</option>
+            {formandos.map(f => (
+              <option key={f.key} value={f.key}>
+                {f.nome} — {f.curso}{f.turma ? ` (${f.turma})` : ''}{f.id ? ` · ID: ${f.id}` : ''}
+              </option>
+            ))}
+          </select>
+          {formandos.length === 0 && <p className="mt-1 text-[10px] text-gray-400">Nenhum formando de curso com pagamento mensal encontrado.</p>}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs sm:text-sm font-medium text-gray-700">Mês a cobrar *</label>
+            <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required />
+            <p className="mt-1 text-[10px] text-gray-400">{mes ? formatarMesReferencia(mes) : 'Escolha o mês'}</p>
+          </div>
+          <div>
+            <label className="text-xs sm:text-sm font-medium text-gray-700">Valor a cobrar (Kz) *</label>
+            <input type="number" min="0" step="0.01" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0.00" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required />
+            <p className="mt-1 text-[10px] text-gray-400">Sugerido automaticamente; pode corrigir.</p>
+          </div>
+        </div>
+
+        {formando && mesValido && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#006c49]/20 bg-[#006c49]/5 px-3 py-2">
+            <div className="text-[11px] sm:text-xs text-[#45474c]">
+              Vencimento: <strong className="text-[#091426]">{vencimento ? vencimento.toLocaleDateString('pt-PT') : '-'}</strong>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${vencida ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`}>{vencida ? 'VENCIDA' : 'A VENCER'}</span>
+              <span className="text-sm font-bold text-[#006c49]">Total: {fmtKz(valor)}</span>
+            </div>
+          </div>
+        )}
+
+        {formando && (divida?.meses || []).length > 0 && (
+          <div>
+            <p className="text-[10px] sm:text-xs font-medium text-gray-700 mb-1">Meses em dívida deste formando (clique para escolher)</p>
+            <div className="flex flex-wrap gap-1">
+              {divida.meses.map(m => {
+                const ref = chaveMes(m)
+                const ativo = ref === mes
+                return (
+                  <button key={ref} type="button" onClick={() => setMes(ref)} className={`rounded px-2 py-1 text-[10px] font-medium border ${ativo ? 'border-[#006c49] bg-[#006c49] text-white' : 'border-gray-300 bg-white text-[#45474c] hover:bg-gray-50'}`}>
+                    {m.label} · {fmtKz(m.valor)}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </FormModal>
+  )
+}
+
 function TesourariaTab({ 
   pagamentos, 
   loading, 
@@ -2755,6 +2966,7 @@ function TesourariaTab({
   stats,
   inadimplentes,
   matriculas,
+  cursos,
   saidas,
   onCreateSaida,
   onEditSaida,
@@ -2784,6 +2996,7 @@ function TesourariaTab({
   onRecalcularValorAluguer
 }) {
   const [searchTerm, setSearchTerm] = useState('')
+  const [searchDivida, setSearchDivida] = useState('')
   const [filterTipo, setFilterTipo] = useState('')
   const [filterStatus, setFilterStatus] = useState('')
   const [filteredPagamentos, setFilteredPagamentos] = useState([])
@@ -2796,6 +3009,19 @@ function TesourariaTab({
    const [searchSala, setSearchSala] = useState('')
    const [showReportModal, setShowReportModal] = useState(false)
    const [reportFilters, setReportFilters] = useState({ month: 'all', resumo: true, pagamentos: true, saidas: true, inadimplentes: true, formandos: true })
+   const [notaOpen, setNotaOpen] = useState(false)
+   const [notaInicial, setNotaInicial] = useState(null)
+   const abrirNota = (d = null) => { setNotaInicial(d || null); setNotaOpen(true) }
+
+   // Formandos que já desistiram não podem aparecer em dívida
+   const dividasAtivas = useMemo(() => {
+     const desistentes = new Set(
+       (matriculas || [])
+         .filter(m => String(m.Status || '').trim().toLowerCase().startsWith('desist'))
+         .map(m => String(m.Nome || '').trim().toLowerCase())
+     )
+     return (dividas || []).filter(d => !desistentes.has(String(d.aluno || '').trim().toLowerCase()))
+   }, [dividas, matriculas])
 
    const mesesDisponiveis = useMemo(() => {
      const meses = new Set()
@@ -2866,15 +3092,15 @@ function TesourariaTab({
    }, [saidas, searchSaida])
 
    const filteredDividas = useMemo(() => {
-     if (!searchTerm.trim()) return [...(dividas || [])]
-     const term = searchTerm.toLowerCase().trim()
-     return (dividas || []).filter(d => 
+     if (!searchDivida.trim()) return [...dividasAtivas]
+     const term = searchDivida.toLowerCase().trim()
+     return dividasAtivas.filter(d => 
        (d.aluno && d.aluno.toLowerCase().includes(term)) ||
        (d.curso && d.curso.toLowerCase().includes(term)) ||
        (d.turma && d.turma.toLowerCase().includes(term)) ||
        (d.id && String(d.id).includes(term))
      )
-   }, [dividas, searchTerm])
+   }, [dividasAtivas, searchDivida])
 
    const filteredAlugueres = useMemo(() => {
      let filtered = [...(alugueres || [])]
@@ -2949,7 +3175,10 @@ function TesourariaTab({
     { forma: 'dinheiro', label: 'Dinheiro', icon: Banknote, accent: '#059669' },
     { forma: 'transferencia', label: 'Transferência', icon: ArrowUpRight, accent: '#2563eb' },
     { forma: 'deposito', label: 'Depósito', icon: Landmark, accent: '#7c3aed' },
-    { forma: 'multicaixa', label: 'Multicaixa', icon: CreditCard, accent: '#ca8a04' }
+    { forma: 'multicaixa', label: 'Multicaixa', icon: CreditCard, accent: '#ca8a04' },
+    { forma: 'importacao_debito', label: 'Importação de Débito', icon: Landmark, accent: '#0891b2' },
+    { forma: 'pos', label: 'POS / Terminal', icon: CreditCard, accent: '#6366f1' },
+    { forma: 'cheque', label: 'Cheque', icon: FileText, accent: '#9333ea' }
   ].map(item => ({
     ...item,
     total: saidasPagas
@@ -3000,7 +3229,7 @@ function TesourariaTab({
         <GraficoReceitas dados={stats?.graficoReceitas} />
         <GraficoInadimplencia 
           inadimplentes={inadimplentes} 
-          dividas={dividas} 
+          dividas={dividasAtivas} 
           onGerarNotaCobranca={onGerarNotaCobranca} 
         />
       </div>
@@ -3219,11 +3448,16 @@ function TesourariaTab({
           <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#091426]">Dívidas de Mensalidades</h2>
           <p className="text-[10px] sm:text-xs text-[#45474c] mt-0.5">Formandos em cursos com <strong>pagamento mensal</strong> com mensalidades em aberto. Cada mensalidade vence no dia do início da formação e só é considerada dívida <strong>depois do dia 15 do mês seguinte</strong>, com acréscimo de <strong>Kz 3 000</strong>.</p>
         </div>
-        {(dividas || []).length > 0 && (
-          <button onClick={onGerarNotasCobrancaAll} className="flex items-center justify-center gap-1.5 rounded-lg border border-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-[#006c49] hover:bg-[#006c49]/5 transition-colors w-full sm:w-auto">
-            <FileDown className="size-3.5 sm:size-4" /> Gerar notas (todos)
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          <button onClick={() => abrirNota(null)} className="flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#00583c] transition-colors w-full sm:w-auto">
+            <Plus className="size-3.5 sm:size-4" /> Nova Cobrança
           </button>
-        )}
+          {dividasAtivas.length > 0 && (
+            <button onClick={onGerarNotasCobrancaAll} className="flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border border-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-[#006c49] hover:bg-[#006c49]/5 transition-colors w-full sm:w-auto">
+              <FileDown className="size-3.5 sm:size-4" /> Gerar notas (todos)
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
@@ -3232,27 +3466,27 @@ function TesourariaTab({
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 border border-amber-200"><UsersIcon className="size-4 text-amber-600" /></div>
             <p className="text-[10px] sm:text-xs font-medium text-gray-500">Devedores</p>
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-[#091426]">{(dividas || []).length}</p>
+          <p className="text-xl sm:text-2xl font-bold text-[#091426]">{dividasAtivas.length}</p>
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
           <div className="flex items-center gap-2.5 mb-2">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 border border-red-200"><CalendarDays className="size-4 text-red-600" /></div>
             <p className="text-[10px] sm:text-xs font-medium text-gray-500">Meses em dívida</p>
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-red-600">{(dividas || []).reduce((set, d) => { (d.meses || []).forEach(m => { if (m.ref_mes) set.add(m.ref_mes) }); return set }, new Set()).size}</p>
+          <p className="text-xl sm:text-2xl font-bold text-red-600">{dividasAtivas.reduce((set, d) => { (d.meses || []).forEach(m => { if (m.ref_mes) set.add(m.ref_mes) }); return set }, new Set()).size}</p>
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
           <div className="flex items-center gap-2.5 mb-2">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 border border-red-200"><PiggyBank className="size-4 text-red-600" /></div>
             <p className="text-[10px] sm:text-xs font-medium text-gray-500">Total em dívida</p>
           </div>
-          <p className="text-xl sm:text-2xl font-bold text-red-600">{formatarMoeda((dividas || []).reduce((s, d) => s + (d.total_divida || 0), 0))}</p>
+          <p className="text-xl sm:text-2xl font-bold text-red-600">{formatarMoeda(dividasAtivas.reduce((s, d) => s + (d.total_divida || 0), 0))}</p>
         </div>
       </div>
 
       <div className="relative flex-1 w-full">
         <Search className="absolute left-3 top-1/2 size-3.5 sm:size-4 -translate-y-1/2 text-[#45474c]" />
-        <input type="text" placeholder="Buscar por formando, curso, turma..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full rounded-lg border border-[#c5c6cd] bg-white py-1.5 sm:py-2 pl-8 sm:pl-10 pr-3 text-xs sm:text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" />
+        <input type="text" placeholder="Buscar por formando, curso, turma..." value={searchDivida} onChange={(e) => setSearchDivida(e.target.value)} className="w-full rounded-lg border border-[#c5c6cd] bg-white py-1.5 sm:py-2 pl-8 sm:pl-10 pr-3 text-xs sm:text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" />
       </div>
 
       <div className="text-xs sm:text-sm text-[#45474c]">
@@ -3319,7 +3553,7 @@ function TesourariaTab({
                       </td>
                       <td className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3 text-right">
                         <div className="flex items-center justify-end gap-0.5 sm:gap-1">
-                          <button onClick={() => onGerarNotaCobranca(d)} className="rounded p-0.5 sm:p-1 text-purple-600 hover:bg-purple-50" title="Nota de Cobrança (PDF)"><FileDown className="size-3 sm:size-3.5 lg:size-4" /></button>
+                          <button onClick={() => abrirNota(d)} className="rounded p-0.5 sm:p-1 text-purple-600 hover:bg-purple-50" title="Nota de Cobrança (escolher mês)"><FileDown className="size-3 sm:size-3.5 lg:size-4" /></button>
                           <button onClick={() => onViewDivida && onViewDivida(d)} className="rounded p-0.5 sm:p-1 text-blue-600 hover:bg-blue-50" title="Ver dívida"><Eye className="size-3 sm:size-3.5 lg:size-4" /></button>
                         </div>
                       </td>
@@ -3578,6 +3812,16 @@ function TesourariaTab({
         onView={onViewMatricula}
         onEdit={onEditMatricula}
         onDelete={onDeleteMatricula}
+      />
+
+      <NotaCobrancaModal
+        isOpen={notaOpen}
+        dividas={dividasAtivas}
+        dividaInicial={notaInicial}
+        matriculas={matriculas}
+        cursos={cursos}
+        onClose={() => setNotaOpen(false)}
+        onGerar={(d, selecionados) => onGerarNotaCobranca(d, selecionados)}
       />
 
       {showReportModal && (
@@ -4987,6 +5231,7 @@ export default function DashboardHome() {
           ['Forma de Pagamento', pagamento.forma_pagamento || '-'],
           ['Estado', statusLabel],
           ['Data', pagamento.data_pagamento ? new Date(pagamento.data_pagamento).toLocaleDateString('pt-PT') : '-'],
+          ['Mês de Referência', formatarMesReferencia(pagamento.mes_referencia)],
           ['Observação', pagamento.observacao || '-']
         ],
         ...TABLE_BASE,
@@ -5149,14 +5394,22 @@ export default function DashboardHome() {
   }
 
   // ========== NOTA DE COBRANÇA (por formando com dívida) ==========
-  const generateNotaCobrancaPDF = async (divida) => {
+  const generateNotaCobrancaPDF = async (divida, mesesSelecionados = null) => {
     if (!divida) { showToast('Sem dados de dívida para gerar nota', 'warning'); return }
     try {
-      const meses = (divida.meses || []).slice().sort((a, b) => {
+      const todosMeses = divida.meses || []
+      const chaveMes = (m) => m.ref_mes || m.label
+      const usarSelecao = Array.isArray(mesesSelecionados) && mesesSelecionados.length > 0
+      const baseMeses = usarSelecao
+        ? todosMeses.filter(m => mesesSelecionados.some(s => chaveMes(s) === chaveMes(m)))
+        : todosMeses
+      const meses = baseMeses.slice().sort((a, b) => {
         if (a.data_vencimento && b.data_vencimento) return new Date(a.data_vencimento) - new Date(b.data_vencimento)
         return 0
       })
-      const totalDevido = divida.total_divida || meses.reduce((s, m) => s + parseFloat(m.valor || 0), 0)
+      const totalDevido = usarSelecao
+        ? meses.reduce((s, m) => s + parseFloat(m.valor || 0), 0)
+        : (divida.total_divida || meses.reduce((s, m) => s + parseFloat(m.valor || 0), 0))
       const nomeFormando = getNomeFormando(divida.aluno) || divida.aluno || '-'
 
       const doc = new jsPDF('portrait', 'mm', 'a4')
@@ -5427,7 +5680,7 @@ export default function DashboardHome() {
       const valorFmt = `Kz ${valor.toLocaleString('pt-PT', { minimumFractionDigits: 2 })}`
       const statusLabel = { pago: 'PAGO', pendente: 'PENDENTE', parcial: 'PARCIAL', cancelado: 'CANCELADO' }[aluguer.Status] || String(aluguer.Status || '-').toUpperCase()
       const corStatus = { pago: [0, 150, 0], pendente: [200, 150, 0], parcial: [220, 120, 0], cancelado: [200, 0, 0] }[aluguer.Status] || [100, 100, 100]
-      const formaLabel = { dinheiro: 'Dinheiro', transferencia: 'Transferência', deposito: 'Depósito', multicaixa: 'Multicaixa' }[aluguer.Forma_Pagamento] || aluguer.Forma_Pagamento || '-'
+      const formaLabel = { dinheiro: 'Dinheiro', transferencia: 'Transferência', deposito: 'Depósito', multicaixa: 'Multicaixa', importacao_debito: 'Importação de Débito', pos: 'POS / Terminal', cheque: 'Cheque' }[aluguer.Forma_Pagamento] || aluguer.Forma_Pagamento || '-'
       const nRef = `AK-ALU-${String(aluguer.id).padStart(4, '0')}`
 
       const doc = new jsPDF('portrait', 'mm', 'a4')
@@ -6781,7 +7034,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
       case 'formadores':
         return <FormadoresTab formadores={formadores} loading={loading.formadores} onEdit={(data) => handleOpenModal('formadores', data)} onDelete={(id) => handleConfirmDelete(id, 'formadores')} onView={(data) => handleOpenModal('view', data, 'formadores')} onCreate={() => handleOpenModal('formadores')} onGeneratePDF={generateFormadoresPDF} />
       case 'tesouraria':
-        return <TesourariaTab pagamentos={pagamentos} loading={loading.pagamentos} loadingMatriculas={loading.matriculas} stats={statsFinanceiro} inadimplentes={inadimplentes} matriculas={matriculas} saidas={saidas} onCreateSaida={() => handleOpenModal('saidas')} onEditSaida={(data) => handleOpenModal('saidas', data)} onDeleteSaida={(id) => handleConfirmDelete(id, 'saidas')} onViewSaida={(data) => handleOpenModal('view', data, 'saidas')} onGerarSaidaPDF={generateSaidaPDF} onEdit={(data) => handleOpenModal('pagamentos', data)} onDelete={(id) => handleConfirmDelete(id, 'pagamentos')} onView={(data) => handleOpenModal('view', data, 'pagamentos')} onCreate={() => handleOpenModal('pagamentos')} onGeneratePDF={generateRelatorioFinanceiro} onGerarComprovativo={generateComprovativoPDF} onEditMatricula={(data) => handleOpenModal('matriculas', data)} onDeleteMatricula={(id) => handleConfirmDelete(id, 'matriculas')} onViewMatricula={(data) => handleOpenModal('view', data, 'matriculas')} onCreateMatricula={() => handleOpenModal('matriculas')} dividas={dividas} dividasLoading={dividasLoading} onGerarNotaCobranca={generateNotaCobrancaPDF} onGerarNotasCobrancaAll={generateNotasCobrancaAllPDF} onViewDivida={(data) => handleOpenModal('view', data, 'dividas')} salas={salas} alugueres={alugueres} onCreateAluguer={() => handleOpenModal('alugueres')} onEditAluguer={(data) => handleOpenModal('alugueres', data)} onDeleteAluguer={(id) => handleConfirmDelete(id, 'alugueres')} onViewAluguer={(data) => handleOpenModal('view', data, 'alugueres')} onGerarAluguerPDF={generateAluguerPDF} onCreateSala={() => handleOpenModal('salas')} onEditSala={(data) => handleOpenModal('salas', data)} onDeleteSala={(id) => handleConfirmDelete(id, 'salas')} onViewSala={(data) => handleOpenModal('view', data, 'salas')} onRecalcularValorAluguer={recalcularValorAluguer} />
+        return <TesourariaTab pagamentos={pagamentos} loading={loading.pagamentos} loadingMatriculas={loading.matriculas} stats={statsFinanceiro} inadimplentes={inadimplentes} matriculas={matriculas} cursos={cursos} saidas={saidas} onCreateSaida={() => handleOpenModal('saidas')} onEditSaida={(data) => handleOpenModal('saidas', data)} onDeleteSaida={(id) => handleConfirmDelete(id, 'saidas')} onViewSaida={(data) => handleOpenModal('view', data, 'saidas')} onGerarSaidaPDF={generateSaidaPDF} onEdit={(data) => handleOpenModal('pagamentos', data)} onDelete={(id) => handleConfirmDelete(id, 'pagamentos')} onView={(data) => handleOpenModal('view', data, 'pagamentos')} onCreate={() => handleOpenModal('pagamentos')} onGeneratePDF={generateRelatorioFinanceiro} onGerarComprovativo={generateComprovativoPDF} onEditMatricula={(data) => handleOpenModal('matriculas', data)} onDeleteMatricula={(id) => handleConfirmDelete(id, 'matriculas')} onViewMatricula={(data) => handleOpenModal('view', data, 'matriculas')} onCreateMatricula={() => handleOpenModal('matriculas')} dividas={dividas} dividasLoading={dividasLoading} onGerarNotaCobranca={generateNotaCobrancaPDF} onGerarNotasCobrancaAll={generateNotasCobrancaAllPDF} onViewDivida={(data) => handleOpenModal('view', data, 'dividas')} salas={salas} alugueres={alugueres} onCreateAluguer={() => handleOpenModal('alugueres')} onEditAluguer={(data) => handleOpenModal('alugueres', data)} onDeleteAluguer={(id) => handleConfirmDelete(id, 'alugueres')} onViewAluguer={(data) => handleOpenModal('view', data, 'alugueres')} onGerarAluguerPDF={generateAluguerPDF} onCreateSala={() => handleOpenModal('salas')} onEditSala={(data) => handleOpenModal('salas', data)} onDeleteSala={(id) => handleConfirmDelete(id, 'salas')} onViewSala={(data) => handleOpenModal('view', data, 'salas')} onRecalcularValorAluguer={recalcularValorAluguer} />
       case 'academico':
         return <AcademicoTab notas={notas} loading={loading.notas} onEdit={(data) => handleOpenModal('notas', data)} onDelete={(id) => handleConfirmDelete(id, 'notas')} onView={(data) => handleOpenModal('view', data, 'notas')} onCreate={() => handleOpenModal('notas')} onGerarBoletim={handleGerarBoletim} onGerarAvaliacao={generateAvaliacaoPDF} matriculas={matriculas} cursosList={cursosList} formadoresList={formadoresList} userTipo={userTipo} />
       case 'estoque':
@@ -6852,7 +7105,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
                     <div className="flex items-start gap-2">
                       <Info className="size-4 shrink-0 mt-0.5 text-blue-600" />
                       <p className="text-[10px] sm:text-xs text-blue-800">
-                          As mensalidades deste curso são registadas <strong>manualmente</strong> na <strong>Tesouraria</strong>. Cada mensalidade vence no dia do início da formação (ex.: turma começou dia 23, vence dia 23) e só é considerada dívida depois do dia 15 do mês seguinte. As dívidas são controladas em <strong>Tesouraria &gt; Dívidas</strong>.
+                          As mensalidades deste curso são registadas <strong>manualmente</strong> na <strong>Tesouraria</strong>, indicando o <strong>Mês de Referência</strong> que a cobrança liquida (paga-se o mês depois de estudar: em Dezembro cobra-se Novembro). Cada mensalidade vence no dia do início da formação (ex.: turma começou dia 23, vence dia 23) e passa a dívida a partir do dia 15 do mês seguinte. As dívidas são controladas em <strong>Tesouraria &gt; Dívidas</strong>.
                         </p>
                     </div>
                   </div>
@@ -6936,11 +7189,16 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
             </div>
             <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Curso</label><select name="curso" defaultValue={modalData?.curso} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(c => <option key={c.id} value={c.Nome}>{c.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo *</label><select name="tipo" defaultValue={modalData?.tipo || 'mensalidade'} onChange={(e) => setPagoTipo(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="matricula">Matrícula</option><option value="mensalidade">Mensalidade</option><option value="certificado">Certificado</option><option value="taxa">Taxa</option><option value="venda">Venda de Artigos</option><option value="outro">Outro</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento *</label><select name="forma_pagamento" defaultValue={modalData?.forma_pagamento || 'dinheiro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento *</label><select name="forma_pagamento" defaultValue={modalData?.forma_pagamento || 'dinheiro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option><option value="importacao_debito">Importação de Débito</option><option value="pos">POS / Terminal</option><option value="cheque">Cheque</option></select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Valor (Kz) *</label><input type="number" step="0.01" name="valor" defaultValue={modalData?.valor} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select key={pagoTipo} name="status" defaultValue={modalData?.status || (pagoTipo === 'venda' ? 'pago' : 'pendente')} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="pago">Pago</option><option value="pendente">Pendente</option><option value="parcial">Parcial</option><option value="cancelado">Cancelado</option></select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Pagamento</label><input type="date" name="data_pagamento" defaultValue={modalData?.data_pagamento || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Vencimento</label><input type="date" name="data_vencimento" defaultValue={modalData?.data_vencimento} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div>
+              <label className="text-xs sm:text-sm font-medium text-gray-700">Mês de Referência</label>
+              <input type="month" name="mes_referencia" defaultValue={modalData ? (modalData.mes_referencia || '') : mesReferenciaAnterior()} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" />
+              <p className="mt-1 text-[10px] leading-tight text-gray-400">Mês que esta cobrança liquida. No curso de inglês paga-se o mês depois de estudar: em Dezembro registe Novembro.</p>
+            </div>
             <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="observacao" defaultValue={modalData?.observacao} rows="2" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
           </div>
         )}
@@ -6952,7 +7210,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Valor (Kz) *</label><input type="number" step="0.01" name="valor" defaultValue={modalData?.valor} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data *</label><input type="date" name="data_saida" defaultValue={modalData?.data_saida || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="status" defaultValue={modalData?.status || 'pago'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="pago">Pago</option><option value="pendente">Pendente</option><option value="cancelado">Cancelado</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento</label><select name="forma_pagamento" defaultValue={modalData?.forma_pagamento || 'dinheiro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento</label><select name="forma_pagamento" defaultValue={modalData?.forma_pagamento || 'dinheiro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option><option value="importacao_debito">Importação de Débito</option><option value="pos">POS / Terminal</option><option value="cheque">Cheque</option></select></div>
             <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="observacao" defaultValue={modalData?.observacao} rows="2" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
           </div>
         )}
@@ -6967,7 +7225,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Início *</label><input type="date" name="Data_Inicio" defaultValue={modalData?.Data_Inicio || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Fim *</label><input type="date" name="Data_Fim" defaultValue={modalData?.Data_Fim || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Valor (Kz)</label><input id="aluguer-valor" type="number" step="0.01" name="Valor" readOnly tabIndex={-1} defaultValue={modalData?.Valor || ''} placeholder="Calculado automaticamente" className="mt-1 w-full rounded-lg border border-gray-200 bg-gray-50 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-500" /><p className="mt-1 text-[10px] text-gray-400">Total = preço (hora/dia) da sala × duração. Preenchido automaticamente.</p></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento *</label><select name="Forma_Pagamento" defaultValue={modalData?.Forma_Pagamento || 'dinheiro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento *</label><select name="Forma_Pagamento" defaultValue={modalData?.Forma_Pagamento || 'dinheiro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option><option value="importacao_debito">Importação de Débito</option><option value="pos">POS / Terminal</option><option value="cheque">Cheque</option></select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'pendente'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="parcial">Parcial</option><option value="cancelado">Cancelado</option></select></div>
             <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="Observacao" defaultValue={modalData?.Observacao} rows="2" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
           </div>
