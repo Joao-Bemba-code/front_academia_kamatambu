@@ -63,6 +63,7 @@ import {
   Warehouse
 } from 'lucide-react'
 import EstoqueTab from './estoque_tab'
+import InqueritosTab from './inqueritos_tab'
 
 // ========== URL BASE DA API ==========
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
@@ -949,11 +950,12 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
     { id: 'tesouraria', icon: CreditCard, label: 'Tesouraria' },
     { id: 'estoque', icon: Warehouse, label: 'Estoque' },
     { id: 'academico', icon: Award, label: 'Gestão Acadêmica' },
-    ...(userTipo === 'admin' ? [{ id: 'usuarios', icon: Shield, label: 'Utilizadores' }] : [])
+    ...(userTipo === 'admin' ? [{ id: 'usuarios', icon: Shield, label: 'Utilizadores' }] : []),
+    ...(userTipo === 'admin' ? [{ id: 'inqueritos', icon: FileText, label: 'Inquéritos' }] : [])
   ]
 
   const allowedTabs = {
-    admin: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'tesouraria', 'estoque', 'academico', 'usuarios'],
+    admin: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'tesouraria', 'estoque', 'academico', 'usuarios', 'inqueritos'],
     pedagogico: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'estoque', 'academico'],
     tesouraria: ['dashboard', 'tesouraria', 'estoque'],
     formador: ['dashboard', 'academico', 'estoque'],
@@ -7041,6 +7043,8 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
         return <EstoqueTab produtos={produtos} movimentos={movimentos} requisicoes={requisicoes} resumo={estoqueResumo} loading={loading.estoque} isAdmin={isAdmin} podeGerir={isAdmin || userTipo === 'tesouraria'} podeAprovar={isAdmin || userTipo === 'tesouraria'} onCreateProduto={handleEstoqueSubmit} onDeleteProduto={handleEliminarProduto} onRegistarMovimento={handleRegistarMovimento} onCriarRequisicao={handleCriarRequisicao} onAprovarRequisicao={(r) => handleDecidirRequisicao(r, 'aprovar')} onRejeitarRequisicao={(r) => handleDecidirRequisicao(r, 'rejeitar')} onCancelarRequisicao={(r) => handleDecidirRequisicao(r, 'cancelar')} onGerarPDF={gerarRelatorioEstoquePDF} />
       case 'usuarios':
         return <UsuariosTab />
+      case 'inqueritos':
+        return <InqueritosTab />
       default:
         return <DashboardTab stats={stats} matriculas={matriculas} onEdit={(data) => handleOpenModal('matriculas', data)} onDelete={(id) => handleConfirmDelete(id, 'matriculas')} onView={(data) => handleOpenModal('view', data, 'matriculas')} crescimento={crescimento} inscricoesPorCurso={inscricoesPorCurso} onGeneratePDF={generateRelatorioGeral} />
     }
