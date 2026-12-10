@@ -3,21 +3,43 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { CheckCircle, ArrowRight, AlertCircle } from 'lucide-react'
+import {
+  CheckCircle,
+  ArrowRight,
+  ArrowLeft,
+  AlertCircle,
+  ClipboardList,
+  GraduationCap,
+  BookOpen,
+  Users,
+  Calendar,
+  Phone,
+  Mail,
+  ChevronRight,
+  Sparkles,
+} from 'lucide-react'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
 
+const UNIVERSIDADES_ICOLO_BENGO = [
+  'Instituto Superior de Angola (ISA)',
+  'Instituto Superior Politécnico Intercontinental de Luanda (ISPIL)',
+  'Instituto Superior Politécnico de Kangonjo (ISKA)',
+  'Instituto Superior Politécnico do Zango (ISPOZANGO)',
+  'Instituto Superior Politécnico Crescente (ISPC)',
+]
+
 const FASES = [
-  { value: '1_2_ano', label: '1.º ou 2.º Ano' },
-  { value: '3_4_ano', label: '3.º ou 4.º Ano' },
-  { value: 'finalista', label: 'Finalista (Estágio/Monografia)' },
-  { value: 'recem_licenciado', label: 'Recém-licenciado' },
+  { value: '1_2_ano', label: '1.º ou 2.º Ano', desc: 'Início da licenciatura' },
+  { value: '3_4_ano', label: '3.º ou 4.º Ano', desc: 'Metade ou fim do curso' },
+  { value: 'finalista', label: 'Finalista', desc: 'Estágio ou monografia' },
+  { value: 'recem_licenciado', label: 'Recém-licenciado', desc: 'Já concluiu' },
 ]
 
 const AEUPA = [
-  { value: 'sim', label: 'Sim, já possuo' },
-  { value: 'elegivel', label: 'Ainda não, mas sou elegível e vou tratar' },
-  { value: 'nao_associado', label: 'Não sou associado' },
+  { value: 'sim', label: 'Sim, já possuo', desc: 'Cartão ou declaração ativa' },
+  { value: 'elegivel', label: 'Ainda não, mas sou elegível', desc: 'Vou tratar de associar-me' },
+  { value: 'nao_associado', label: 'Não sou associado', desc: 'Ainda não faço parte' },
 ]
 
 const EMP = [
@@ -37,20 +59,27 @@ const TEC = [
 ]
 
 const INTERESSE = [
-  { value: 'sim', label: 'Sim, muito interesse' },
-  { value: 'talvez', label: 'Talvez, depende do horário' },
-  { value: 'nao', label: 'Não, prefiro oficinas rápidas' },
+  { value: 'sim', label: 'Sim, muito interesse', desc: 'Quero inscrever-me' },
+  { value: 'talvez', label: 'Talvez', desc: 'Depende do horário' },
+  { value: 'nao', label: 'Não', desc: 'Prefiro oficinas rápidas' },
 ]
 
 const AREA = [
-  { value: 'admin_linguas', label: 'Área Administrativa & Línguas (20% OFF): Inglês, Gestão/Administração, Secretariado, RH.' },
-  { value: 'tecnica_industrial', label: 'Área Técnica & Industrial (15% OFF): Eletricidade, Frio, Automação, Redes PC, CCTV, Higiene/Segurança.' },
+  { value: 'admin_linguas', label: 'Área Administrativa & Línguas', desc: 'Inglês, Gestão, Secretariado, RH — 20% OFF' },
+  { value: 'tecnica_industrial', label: 'Área Técnica & Industrial', desc: 'Eletricidade, Frio, Automação, Redes, CCTV — 15% OFF' },
 ]
 
 const HORARIO = [
-  { value: 'sabados_cacuaco', label: 'Sábados (Academia em Cacuaco)' },
-  { value: 'dias_uteis_poslaboral', label: 'Dias úteis (Pós-laboral)' },
-  { value: 'campus', label: 'Diretamente no Campus' },
+  { value: 'sabados_cacuaco', label: 'Sábados em Cacuaco', desc: 'Academia em Cacuaco' },
+  { value: 'dias_uteis_poslaboral', label: 'Dias úteis pós-laboral', desc: 'Após o trabalho' },
+  { value: 'campus', label: 'Diretamente no Campus', desc: 'Na própria universidade' },
+]
+
+const STEPS = [
+  { id: 1, title: 'Perfil académico', icon: GraduationCap },
+  { id: 2, title: 'Oficinas rápidas', icon: BookOpen },
+  { id: 3, title: 'Cursos longos', icon: Sparkles },
+  { id: 4, title: 'Contacto', icon: Users },
 ]
 
 function toggleLimited(list, value, limit) {
@@ -59,7 +88,61 @@ function toggleLimited(list, value, limit) {
   return [...list, value]
 }
 
+function CardOption({ selected, onClick, label, desc }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-full text-left rounded-xl border p-3 sm:p-4 transition-all ${
+        selected
+          ? 'border-[#006c49] bg-[#006c49]/5 ring-2 ring-[#006c49]/20'
+          : 'border-gray-200 bg-white hover:border-[#006c49]/40 hover:bg-gray-50'
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <div
+          className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${
+            selected ? 'border-[#006c49] bg-[#006c49]' : 'border-gray-300'
+          }`}
+        >
+          {selected && <CheckCircle className="size-3.5 text-white" />}
+        </div>
+        <div className="min-w-0">
+          <div className={`text-sm font-semibold ${selected ? 'text-[#006c49]' : 'text-gray-900'}`}>{label}</div>
+          {desc && <div className="text-xs text-gray-500 mt-0.5">{desc}</div>}
+        </div>
+      </div>
+    </button>
+  )
+}
+
+function CheckboxCard({ checked, onClick, label }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-full text-left rounded-xl border px-3 sm:px-4 py-2.5 sm:py-3 transition-all ${
+        checked
+          ? 'border-[#006c49] bg-[#006c49]/5'
+          : 'border-gray-200 bg-white hover:border-[#006c49]/40 hover:bg-gray-50'
+      }`}
+    >
+      <div className="flex items-center gap-3">
+        <div
+          className={`flex size-5 shrink-0 items-center justify-center rounded-md border-2 ${
+            checked ? 'border-[#006c49] bg-[#006c49]' : 'border-gray-300'
+          }`}
+        >
+          {checked && <CheckCircle className="size-3.5 text-white" />}
+        </div>
+        <span className={`text-sm ${checked ? 'font-semibold text-[#006c49]' : 'text-gray-700'}`}>{label}</span>
+      </div>
+    </button>
+  )
+}
+
 export default function InqueritoPage() {
+  const [step, setStep] = useState(1)
   const [form, setForm] = useState({
     instituicao_ensino: '',
     fase_academica: '',
@@ -73,20 +156,59 @@ export default function InqueritoPage() {
     whatsapp: '',
     curso_universitario: '',
   })
+  const [instSelect, setInstSelect] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
 
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    setError('')
-    if (!form.instituicao_ensino || !form.fase_academica || !form.aeupa_ib ||
-        !form.interesse_curso_longo || !form.horario_local) {
-      setError('Preencha os campos obrigatórios.')
+  const handleInstSelect = (value) => {
+    setInstSelect(value)
+    if (value && value !== 'outra') {
+      set('instituicao_ensino', value)
+    } else {
+      set('instituicao_ensino', '')
+    }
+  }
+
+  const validateStep = (s) => {
+    if (s === 1) {
+      if (!form.instituicao_ensino) return 'Selecione a instituição de ensino superior.'
+      if (!form.fase_academica) return 'Selecione a fase académica.'
+      if (!form.aeupa_ib) return 'Indique se possui cartão/declaração da AEUPA-IB.'
+    }
+    if (s === 3) {
+      if (!form.interesse_curso_longo) return 'Indique o interesse num curso profissional longo.'
+      if (!form.horario_local) return 'Selecione o melhor horário/local.'
+    }
+    return ''
+  }
+
+  const goNext = () => {
+    const err = validateStep(step)
+    if (err) {
+      setError(err)
       return
     }
+    setError('')
+    setStep((s) => Math.min(s + 1, STEPS.length))
+  }
+
+  const goPrev = () => {
+    setError('')
+    setStep((s) => Math.max(s - 1, 1))
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    const err = validateStep(3)
+    if (err) {
+      setError(err)
+      setStep(3)
+      return
+    }
+    setError('')
     setIsLoading(true)
     try {
       const response = await fetch(`${API_BASE_URL}/inquerito`, {
@@ -106,204 +228,450 @@ export default function InqueritoPage() {
 
   if (success) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-        <div className="max-w-md text-center space-y-4">
-          <div className="mx-auto w-16 h-16 rounded-full bg-green-100 flex items-center justify-center">
-            <CheckCircle className="size-10 text-green-600" />
+      <main className="min-h-screen bg-gradient-to-br from-[#006c49] to-[#004d33] flex items-center justify-center px-4 py-12">
+        <div className="max-w-md w-full text-center space-y-5 bg-white rounded-2xl p-8 shadow-2xl">
+          <div className="mx-auto w-20 h-20 rounded-full bg-green-100 flex items-center justify-center">
+            <CheckCircle className="size-12 text-green-600" />
           </div>
           <h1 className="text-2xl font-bold text-gray-900">Obrigado pela participação!</h1>
-          <p className="text-gray-500">O seu inquérito foi submetido com sucesso. Entraremos em contacto brevemente.</p>
-          <Link href="/" className="inline-flex items-center gap-2 text-[#006c49] font-semibold hover:underline">
-            Voltar ao início <ArrowRight className="size-4" />
-          </Link>
+          <p className="text-gray-500 leading-relaxed">
+            O seu inquérito foi submetido com sucesso. A equipa da Academia Kamatambu entrará em
+            contacto brevemente com mais informações sobre as turmas, descontos e certificação gratuita.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <Link
+              href="/"
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-5 py-3 text-sm font-semibold text-white hover:bg-[#005a3d] transition-colors"
+            >
+              Voltar ao início <ArrowRight className="size-4" />
+            </Link>
+          </div>
         </div>
       </main>
     )
   }
 
-  const sectionTitle = (text) => (
-    <h2 className="text-lg font-bold text-gray-900 mt-8 mb-3 border-b border-gray-200 pb-2">{text}</h2>
-  )
+  const progress = (step / STEPS.length) * 100
 
   return (
     <main className="min-h-screen bg-gray-50">
-      <header className="bg-[#006c49] text-white py-6 px-4">
-        <div className="max-w-3xl mx-auto flex items-center gap-4">
-          <Image src="/LOGOTIPO 02.svg" alt="Academia Kamatambu" width={60} height={60} className="object-contain brightness-0 invert" />
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold">Inquérito de Diagnóstico Académico e Profissional</h1>
-            <p className="text-sm text-white/80">Academia Kamatambu × AEUPA-IB | Ciclo 2026–2027</p>
+      {/* Header */}
+      <header className="bg-[#006c49] text-white">
+        <div className="max-w-3xl mx-auto px-4 py-6 sm:py-8 flex items-center gap-4">
+          <Image
+            src="/LOGOTIPO 02.svg"
+            alt="Academia Kamatambu"
+            width={56}
+            height={56}
+            className="object-contain brightness-0 invert shrink-0"
+          />
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-bold leading-tight">
+              Inquérito de Diagnóstico Académico e Profissional
+            </h1>
+            <p className="text-xs sm:text-sm text-white/80 mt-1">
+              Academia Kamatambu × AEUPA-IB · Ciclo 2026–2027 · Icolo e Bengo
+            </p>
           </div>
         </div>
       </header>
 
-      <form onSubmit={handleSubmit} className="max-w-3xl mx-auto px-4 py-8 space-y-4">
-        <p className="text-sm text-gray-500">Responde em 1 minuto e ajuda-nos a abrir as primeiras turmas com isenção de inscrição, certificação gratuita e descontos exclusivos até 20% para estudantes de Icolo e Bengo.</p>
+      {/* Progress */}
+      <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
+        <div className="max-w-3xl mx-auto px-4 py-3">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold text-gray-500">
+              Passo {step} de {STEPS.length}
+            </span>
+            <span className="text-xs font-semibold text-[#006c49]">{Math.round(progress)}%</span>
+          </div>
+          <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#006c49] rounded-full transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-1">
+            {STEPS.map((s) => {
+              const Icon = s.icon
+              const active = s.id === step
+              const done = s.id < step
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => s.id < step && setStep(s.id)}
+                  className={`flex-1 flex flex-col items-center gap-1 py-1 rounded-lg transition-colors ${
+                    s.id < step ? 'cursor-pointer' : 'cursor-default'
+                  }`}
+                >
+                  <div
+                    className={`flex size-8 items-center justify-center rounded-full transition-colors ${
+                      active
+                        ? 'bg-[#006c49] text-white'
+                        : done
+                        ? 'bg-[#006c49]/15 text-[#006c49]'
+                        : 'bg-gray-100 text-gray-400'
+                    }`}
+                  >
+                    {done ? <CheckCircle className="size-4" /> : <Icon className="size-4" />}
+                  </div>
+                  <span
+                    className={`text-[10px] sm:text-xs font-medium text-center leading-tight ${
+                      active ? 'text-[#006c49]' : done ? 'text-gray-600' : 'text-gray-400'
+                    }`}
+                  >
+                    {s.title}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="max-w-3xl mx-auto px-4 py-6 sm:py-8">
+        <p className="text-sm text-gray-500 mb-6 leading-relaxed">
+          Responde em 1 minuto e ajuda-nos a abrir as primeiras turmas com{' '}
+          <strong>isenção de inscrição</strong>, <strong>certificação gratuita</strong> e{' '}
+          <strong>descontos exclusivos até 20%</strong> para estudantes de Icolo e Bengo.
+        </p>
 
         {error && (
-          <div className="flex items-start gap-3 rounded-xl bg-red-50 p-4 text-sm text-red-700 border border-red-200">
+          <div className="flex items-start gap-3 rounded-xl bg-red-50 p-4 text-sm text-red-700 border border-red-200 mb-6">
             <AlertCircle className="size-5 shrink-0 mt-0.5 text-red-500" />
             <span>{error}</span>
           </div>
         )}
 
-        {sectionTitle('1. Perfil académico e elegibilidade')}
+        {/* STEP 1 */}
+        {step === 1 && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-5">
+              <div className="flex items-center gap-2 mb-1">
+                <GraduationCap className="size-5 text-[#006c49]" />
+                <h2 className="text-base sm:text-lg font-bold text-gray-900">Perfil académico</h2>
+              </div>
 
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700">1. Instituição de Ensino Superior <span className="text-red-500">*</span></label>
-          <input
-            type="text"
-            value={form.instituicao_ensino}
-            onChange={(e) => set('instituicao_ensino', e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
-            required
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700">2. Fase Académica <span className="text-red-500">*</span></label>
-          <div className="space-y-2">
-            {FASES.map((f) => (
-              <label key={f.value} className="flex items-center gap-2 text-sm text-gray-700">
-                <input type="radio" name="fase" value={f.value} checked={form.fase_academica === f.value} onChange={() => set('fase_academica', f.value)} />
-                {f.label}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700">3. Possuis cartão ou declaração ativa da AEUPA-IB? <span className="text-red-500">*</span></label>
-          <div className="space-y-2">
-            {AEUPA.map((a) => (
-              <label key={a.value} className="flex items-center gap-2 text-sm text-gray-700">
-                <input type="radio" name="aeupa" value={a.value} checked={form.aeupa_ib === a.value} onChange={() => set('aeupa_ib', a.value)} />
-                {a.label}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        {sectionTitle('2. Prioridades nas oficinas rápidas (até 2 por grupo)')}
-
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700">4. Oficinas de Empregabilidade (EMP)</label>
-          <div className="space-y-2">
-            {EMP.map((o) => (
-              <label key={o.value} className="flex items-center gap-2 text-sm text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={form.oficinas_emp.includes(o.value)}
-                  onChange={() => set('oficinas_emp', toggleLimited(form.oficinas_emp, o.value, 2))}
-                />
-                {o.label}
-              </label>
-            ))}
-          </div>
-          <p className="text-xs text-gray-400">Selecionadas: {form.oficinas_emp.length}/2</p>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700">5. Oficinas Técnicas Práticas (TEC)</label>
-          <div className="space-y-2">
-            {TEC.map((o) => (
-              <label key={o.value} className="flex items-center gap-2 text-sm text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={form.oficinas_tec.includes(o.value)}
-                  onChange={() => set('oficinas_tec', toggleLimited(form.oficinas_tec, o.value, 2))}
-                />
-                {o.label}
-              </label>
-            ))}
-          </div>
-          <p className="text-xs text-gray-400">Selecionadas: {form.oficinas_tec.length}/2</p>
-        </div>
-
-        {sectionTitle('3. Cursos profissionais longos & logística')}
-
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700">6. Tens interesse num Curso Profissional Longo (certificação gratuita + prestações)? <span className="text-red-500">*</span></label>
-          <div className="space-y-2">
-            {INTERESSE.map((i) => (
-              <label key={i.value} className="flex items-center gap-2 text-sm text-gray-700">
-                <input type="radio" name="interesse" value={i.value} checked={form.interesse_curso_longo === i.value} onChange={() => set('interesse_curso_longo', i.value)} />
-                {i.label}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        {(form.interesse_curso_longo === 'sim' || form.interesse_curso_longo === 'talvez') && (
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-gray-700">7. Se respondeste Sim ou Talvez, qual área preferes?</label>
-            <div className="space-y-2">
-              {AREA.map((a) => (
-                <label key={a.value} className="flex items-start gap-2 text-sm text-gray-700">
-                  <input type="radio" name="area" value={a.value} checked={form.area_preferida === a.value} onChange={() => set('area_preferida', a.value)} className="mt-1" />
-                  {a.label}
+              {/* Instituição */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  1. Instituição de Ensino Superior <span className="text-red-500">*</span>
                 </label>
-              ))}
+                <select
+                  value={instSelect}
+                  onChange={(e) => handleInstSelect(e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm bg-white focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                >
+                  <option value="">Selecione a universidade...</option>
+                  {UNIVERSIDADES_ICOLO_BENGO.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                  <option value="outra">Outra (especificar)</option>
+                </select>
+                {instSelect === 'outra' && (
+                  <input
+                    type="text"
+                    value={form.instituicao_ensino}
+                    onChange={(e) => set('instituicao_ensino', e.target.value)}
+                    placeholder="Escreva o nome da instituição"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                    autoFocus
+                  />
+                )}
+                <p className="text-xs text-gray-400">
+                  Universidades de Icolo e Bengo. Se a sua não estiver na lista, escolha “Outra”.
+                </p>
+              </div>
+
+              {/* Fase */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  2. Fase Académica <span className="text-red-500">*</span>
+                </label>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {FASES.map((f) => (
+                    <CardOption
+                      key={f.value}
+                      selected={form.fase_academica === f.value}
+                      onClick={() => set('fase_academica', f.value)}
+                      label={f.label}
+                      desc={f.desc}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* AEUPA */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  3. Possuis cartão ou declaração ativa da AEUPA-IB? <span className="text-red-500">*</span>
+                </label>
+                <div className="grid sm:grid-cols-3 gap-2">
+                  {AEUPA.map((a) => (
+                    <CardOption
+                      key={a.value}
+                      selected={form.aeupa_ib === a.value}
+                      onClick={() => set('aeupa_ib', a.value)}
+                      label={a.label}
+                      desc={a.desc}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         )}
 
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700">8. Melhor horário/local para frequentares as formações? <span className="text-red-500">*</span></label>
-          <div className="space-y-2">
-            {HORARIO.map((h) => (
-              <label key={h.value} className="flex items-center gap-2 text-sm text-gray-700">
-                <input type="radio" name="horario" value={h.value} checked={form.horario_local === h.value} onChange={() => set('horario_local', h.value)} />
-                {h.label}
-              </label>
-            ))}
+        {/* STEP 2 */}
+        {step === 2 && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-5">
+              <div className="flex items-center gap-2 mb-1">
+                <BookOpen className="size-5 text-[#006c49]" />
+                <h2 className="text-base sm:text-lg font-bold text-gray-900">Oficinas rápidas</h2>
+              </div>
+              <p className="text-xs text-gray-500 -mt-3">
+                Escolhe até 2 opções por grupo (opcional).
+              </p>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  4. Oficinas de Empregabilidade (EMP)
+                </label>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {EMP.map((o) => (
+                    <CheckboxCard
+                      key={o.value}
+                      checked={form.oficinas_emp.includes(o.value)}
+                      onClick={() => set('oficinas_emp', toggleLimited(form.oficinas_emp, o.value, 2))}
+                      label={o.label}
+                    />
+                  ))}
+                </div>
+                <p className="text-xs text-gray-400">Selecionadas: {form.oficinas_emp.length}/2</p>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  5. Oficinas Técnicas Práticas (TEC)
+                </label>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {TEC.map((o) => (
+                    <CheckboxCard
+                      key={o.value}
+                      checked={form.oficinas_tec.includes(o.value)}
+                      onClick={() => set('oficinas_tec', toggleLimited(form.oficinas_tec, o.value, 2))}
+                      label={o.label}
+                    />
+                  ))}
+                </div>
+                <p className="text-xs text-gray-400">Selecionadas: {form.oficinas_tec.length}/2</p>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
 
-        {sectionTitle('Contacto (opcional)')}
+        {/* STEP 3 */}
+        {step === 3 && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-5">
+              <div className="flex items-center gap-2 mb-1">
+                <Sparkles className="size-5 text-[#006c49]" />
+                <h2 className="text-base sm:text-lg font-bold text-gray-900">Cursos profissionais longos & logística</h2>
+              </div>
 
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-gray-700">Nome Completo</label>
-            <input
-              type="text"
-              value={form.nome}
-              onChange={(e) => set('nome', e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
-            />
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  6. Tens interesse num Curso Profissional Longo (certificação gratuita + prestações)?{' '}
+                  <span className="text-red-500">*</span>
+                </label>
+                <div className="grid sm:grid-cols-3 gap-2">
+                  {INTERESSE.map((i) => (
+                    <CardOption
+                      key={i.value}
+                      selected={form.interesse_curso_longo === i.value}
+                      onClick={() => set('interesse_curso_longo', i.value)}
+                      label={i.label}
+                      desc={i.desc}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {(form.interesse_curso_longo === 'sim' || form.interesse_curso_longo === 'talvez') && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">
+                    7. Se respondeste Sim ou Talvez, qual área preferes?
+                  </label>
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {AREA.map((a) => (
+                      <CardOption
+                        key={a.value}
+                        selected={form.area_preferida === a.value}
+                        onClick={() => set('area_preferida', a.value)}
+                        label={a.label}
+                        desc={a.desc}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  8. Melhor horário/local para frequentares as formações? <span className="text-red-500">*</span>
+                </label>
+                <div className="grid sm:grid-cols-3 gap-2">
+                  {HORARIO.map((h) => (
+                    <CardOption
+                      key={h.value}
+                      selected={form.horario_local === h.value}
+                      onClick={() => set('horario_local', h.value)}
+                      label={h.label}
+                      desc={h.desc}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium text-gray-700">WhatsApp (+244)</label>
-            <input
-              type="text"
-              value={form.whatsapp}
-              onChange={(e) => set('whatsapp', e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
-            />
+        )}
+
+        {/* STEP 4 */}
+        {step === 4 && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-5">
+              <div className="flex items-center gap-2 mb-1">
+                <Users className="size-5 text-[#006c49]" />
+                <h2 className="text-base sm:text-lg font-bold text-gray-900">Contacto (opcional)</h2>
+              </div>
+              <p className="text-xs text-gray-500 -mt-3">
+                Para podermos entrar em contacto e enviar informações sobre as turmas.
+              </p>
+
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
+                    <Users className="size-3.5 text-gray-400" /> Nome Completo
+                  </label>
+                  <input
+                    type="text"
+                    value={form.nome}
+                    onChange={(e) => set('nome', e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                    placeholder="O seu nome"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
+                    <Phone className="size-3.5 text-gray-400" /> WhatsApp (+244)
+                  </label>
+                  <input
+                    type="text"
+                    value={form.whatsapp}
+                    onChange={(e) => set('whatsapp', e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                    placeholder="+244 9xx xxx xxx"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
+                  <GraduationCap className="size-3.5 text-gray-400" /> Curso Universitário
+                </label>
+                <input
+                  type="text"
+                  value={form.curso_universitario}
+                  onChange={(e) => set('curso_universitario', e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                  placeholder="Ex.: Engenharia Informática"
+                />
+              </div>
+            </div>
+
+            {/* Summary */}
+            <div className="bg-[#006c49]/5 border border-[#006c49]/20 rounded-2xl p-5">
+              <h3 className="text-sm font-bold text-[#006c49] mb-3 flex items-center gap-2">
+                <ClipboardList className="size-4" /> Resumo
+              </h3>
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                <div className="flex gap-2">
+                  <dt className="text-gray-500 shrink-0">Instituição:</dt>
+                  <dd className="font-medium text-gray-800 truncate">{form.instituicao_ensino || '—'}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-gray-500 shrink-0">Fase:</dt>
+                  <dd className="font-medium text-gray-800">{FASES.find((f) => f.value === form.fase_academica)?.label || '—'}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-gray-500 shrink-0">AEUPA-IB:</dt>
+                  <dd className="font-medium text-gray-800">{AEUPA.find((a) => a.value === form.aeupa_ib)?.label || '—'}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-gray-500 shrink-0">Interesse:</dt>
+                  <dd className="font-medium text-gray-800">{INTERESSE.find((i) => i.value === form.interesse_curso_longo)?.label || '—'}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-gray-500 shrink-0">Horário:</dt>
+                  <dd className="font-medium text-gray-800">{HORARIO.find((h) => h.value === form.horario_local)?.label || '—'}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="text-gray-500 shrink-0">Oficinas:</dt>
+                  <dd className="font-medium text-gray-800">
+                    {form.oficinas_emp.length + form.oficinas_tec.length} selecionadas
+                  </dd>
+                </div>
+              </dl>
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700">Curso Universitário</label>
-          <input
-            type="text"
-            value={form.curso_universitario}
-            onChange={(e) => set('curso_universitario', e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
-          />
-        </div>
+        {/* Navigation */}
+        <div className="flex items-center justify-between gap-3 pt-6">
+          {step > 1 ? (
+            <button
+              type="button"
+              onClick={goPrev}
+              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <ArrowLeft className="size-4" /> Voltar
+            </button>
+          ) : (
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-[#006c49] transition-colors"
+            >
+              <ArrowLeft className="size-4" /> Início
+            </Link>
+          )}
 
-        <div className="pt-4">
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-6 py-3 text-sm font-semibold text-white hover:bg-[#005a3d] disabled:opacity-60 transition-colors"
-          >
-            {isLoading ? 'A submeter...' : 'Submeter inquérito'}
-            <ArrowRight className="size-4" />
-          </button>
+          {step < STEPS.length ? (
+            <button
+              type="button"
+              onClick={goNext}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#006c49] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#005a3d] transition-colors"
+            >
+              Continuar <ChevronRight className="size-4" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#006c49] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#005a3d] disabled:opacity-60 transition-colors"
+            >
+              {isLoading ? 'A submeter...' : 'Submeter inquérito'} <ArrowRight className="size-4" />
+            </button>
+          )}
         </div>
       </form>
+
+      <footer className="max-w-3xl mx-auto px-4 py-6 text-center text-xs text-gray-400">
+        Academia Kamatambu · Inquérito de Diagnóstico Académico e Profissional · Icolo e Bengo
+      </footer>
     </main>
   )
 }
