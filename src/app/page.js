@@ -84,6 +84,7 @@ function Navbar() {
         <div className="hidden md:flex md:items-center md:gap-1 lg:gap-2">
           {[
             { label: 'Início', href: '/' },
+            { label: 'Inquérito', href: '/inquerito' },
             { label: 'Sobre', href: '#sobre' },
             { label: 'Contactos', href: '#contatos' },
           ].map((item) => (
@@ -125,6 +126,7 @@ function Navbar() {
           <div className="flex flex-col space-y-1 px-4 py-4">
             {[
               { icon: Home, label: 'Início', href: '/' },
+              { icon: Info, label: 'Inquérito', href: '/inquerito' },
               { icon: Info, label: 'Sobre', href: '#sobre' },
               { icon: Phone, label: 'Contactos', href: '#contatos' },
             ].map((item) => (
