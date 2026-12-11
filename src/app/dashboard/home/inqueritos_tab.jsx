@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Search, Loader2, ClipboardList, ExternalLink, Copy, Check, BarChart3, X } from 'lucide-react'
+import { Search, Loader2, ClipboardList, ExternalLink, Copy, Check, BarChart3, X, Trash2 } from 'lucide-react'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
 
@@ -45,6 +45,7 @@ export default function InqueritosTab() {
   const [areaFilter, setAreaFilter] = useState('todas')
   const [interesseFilter, setInteresseFilter] = useState('todos')
   const [cursoFilter, setCursoFilter] = useState('todos')
+  const [deletingId, setDeletingId] = useState(null)
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -67,6 +68,26 @@ export default function InqueritosTab() {
       setTimeout(() => setCopied(false), 2000)
     } catch (e) {
       setError('Não foi possível copiar o link. Copie manualmente: /inquerito')
+    }
+  }
+
+  const eliminar = async (row) => {
+    if (!window.confirm(`Eliminar o inquérito de ${row.nome || 'estudante sem nome'}? Esta ação não pode ser desfeita.`)) return
+    setDeletingId(row.id)
+    setError('')
+    try {
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${API_BASE_URL}/inquerito/${row.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const data = await response.json()
+      if (!response.ok || !data.success) throw new Error(data.message || 'Erro ao eliminar inquérito')
+      setRows((prev) => prev.filter((r) => r.id !== row.id))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -315,6 +336,7 @@ export default function InqueritosTab() {
                   <th className="px-2 sm:px-3 lg:px-4 py-2 text-[9px] sm:text-[10px] font-medium uppercase tracking-wider text-[#45474c]">Horário</th>
                   <th className="px-2 sm:px-3 lg:px-4 py-2 text-[9px] sm:text-[10px] font-medium uppercase tracking-wider text-[#45474c]">WhatsApp</th>
                   <th className="px-2 sm:px-3 lg:px-4 py-2 text-[9px] sm:text-[10px] font-medium uppercase tracking-wider text-[#45474c]">Curso univ.</th>
+                  <th className="px-2 sm:px-3 lg:px-4 py-2 text-[9px] sm:text-[10px] font-medium uppercase tracking-wider text-[#45474c]">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#c5c6cd]/50">
@@ -333,6 +355,18 @@ export default function InqueritosTab() {
                     <td className="px-2 sm:px-3 lg:px-4 py-2 text-[#45474c]">{HORARIO_LABEL[r.horario_local] || r.horario_local}</td>
                     <td className="px-2 sm:px-3 lg:px-4 py-2 text-[#45474c]">{r.whatsapp || '—'}</td>
                     <td className="px-2 sm:px-3 lg:px-4 py-2 text-[#45474c]">{r.curso_universitario || '—'}</td>
+                    <td className="px-2 sm:px-3 lg:px-4 py-2">
+                      <button
+                        type="button"
+                        onClick={() => eliminar(r)}
+                        disabled={deletingId === r.id}
+                        title="Eliminar inquérito"
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[10px] font-medium text-red-700 hover:bg-red-100 disabled:opacity-50"
+                      >
+                        {deletingId === r.id ? <Loader2 className="size-3 animate-spin" /> : <Trash2 className="size-3" />}
+                        Eliminar
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
