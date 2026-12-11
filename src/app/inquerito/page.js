@@ -151,6 +151,7 @@ export default function InqueritoPage() {
     oficinas_tec: [],
     interesse_curso_longo: '',
     area_preferida: '',
+    curso_pretendido: '',
     horario_local: '',
     nome: '',
     whatsapp: '',
@@ -201,7 +202,8 @@ export default function InqueritoPage() {
   }
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
+    if (e && typeof e.preventDefault === 'function') e.preventDefault()
+    if (isLoading) return
     const err = validateStep(3)
     if (err) {
       setError(err)
@@ -512,11 +514,28 @@ export default function InqueritoPage() {
                         key={a.value}
                         selected={form.area_preferida === a.value}
                         onClick={() => set('area_preferida', a.value)}
-                        label={a.label}
-                        desc={a.desc}
-                      />
-                    ))}
+                                              label={a.label}
+                      desc={a.desc}
+                    />
+                  ))}
                   </div>
+                  {form.area_preferida && (
+                    <div className="space-y-1.5 pt-1">
+                      <label className="text-sm font-medium text-gray-700">
+                        Qual curso pretendes fazer?
+                      </label>
+                      <input
+                        type="text"
+                        value={form.curso_pretendido}
+                        onChange={(e) => set('curso_pretendido', e.target.value)}
+                        placeholder="Ex.: Inglês, Eletricidade, Excel, Design Gráfico"
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                      />
+                      <p className="text-xs text-gray-400">
+                        Escreve o curso que tens interesse. Podes deixar em branco se ainda não decidiste.
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -615,6 +634,12 @@ export default function InqueritoPage() {
                   <dt className="text-gray-500 shrink-0">Interesse:</dt>
                   <dd className="font-medium text-gray-800">{INTERESSE.find((i) => i.value === form.interesse_curso_longo)?.label || '—'}</dd>
                 </div>
+                {form.curso_pretendido && (
+                  <div className="flex gap-2">
+                    <dt className="text-gray-500 shrink-0">Curso pretendido:</dt>
+                    <dd className="font-medium text-gray-800 truncate">{form.curso_pretendido}</dd>
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <dt className="text-gray-500 shrink-0">Horário:</dt>
                   <dd className="font-medium text-gray-800">{HORARIO.find((h) => h.value === form.horario_local)?.label || '—'}</dd>
@@ -651,6 +676,7 @@ export default function InqueritoPage() {
 
           {step < STEPS.length ? (
             <button
+              key="nav-next"
               type="button"
               onClick={goNext}
               className="inline-flex items-center gap-2 rounded-lg bg-[#006c49] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#005a3d] transition-colors"
@@ -659,7 +685,9 @@ export default function InqueritoPage() {
             </button>
           ) : (
             <button
-              type="submit"
+              key="nav-submit"
+              type="button"
+              onClick={handleSubmit}
               disabled={isLoading}
               className="inline-flex items-center gap-2 rounded-lg bg-[#006c49] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#005a3d] disabled:opacity-60 transition-colors"
             >

@@ -323,6 +323,36 @@ function StatsSection() {
   )
 }
 
+function InqueritoSection() {
+  return (
+    <section className="w-full bg-[#006c49] px-4 py-16 sm:py-20">
+      <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 text-center">
+        <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-white/90">
+          <GraduationCap className="size-4" /> Estudantes universitários
+        </span>
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white leading-tight">
+          Inquérito de diagnóstico académico e profissional
+        </h2>
+        <p className="max-w-2xl text-sm sm:text-base text-white/80 leading-relaxed">
+          Respoda em 1 minuto. Ajude-nos a abrir as primeiras turmas em Icolo e Bengo com isenção
+          de inscrição, certificação gratuita e descontos exclusivos.
+        </p>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Link
+            href="/inquerito"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-7 py-3.5 text-sm font-bold text-[#006c49] transition-colors hover:bg-gray-50"
+          >
+            Responder ao inquérito <ArrowRight className="size-4" />
+          </Link>
+        </div>
+        <p className="text-xs text-white/60">
+          Acesso livre, sem conta. O administrador da academia recebe todas as respostas.
+        </p>
+      </div>
+    </section>
+  )
+}
+
 function ContactSection() {
   const contactInfo = [
     {
@@ -480,6 +510,7 @@ export default function HomePage() {
       <HeroSection />
       <AboutSection />
       <StatsSection />
+      <InqueritoSection />
       <ContactSection />
       <Footer />
     </main>

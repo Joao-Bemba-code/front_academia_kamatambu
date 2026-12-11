@@ -188,6 +188,23 @@ function LoginForm() {
           </Link>
         </p>
       </div>
+
+      <Link
+        href="/inquerito"
+        className="flex items-start gap-3 rounded-xl border border-[#006c49]/25 bg-[#006c49]/5 p-4 transition-colors hover:bg-[#006c49]/10"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#006c49] text-white">
+          <ArrowRight className="size-4" />
+        </span>
+        <span className="min-w-0 text-left">
+          <span className="block text-sm font-semibold text-[#006c49]">
+            É estudante universitário?
+          </span>
+          <span className="block text-xs text-gray-600 mt-0.5">
+            Faça o cadastro e responda ao inquérito. Não precisa de conta.
+          </span>
+        </span>
+      </Link>
     </div>
   )
 }
