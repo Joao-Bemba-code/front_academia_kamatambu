@@ -212,11 +212,13 @@ export default function InqueritoPage() {
     }
     setError('')
     setIsLoading(true)
+    // UUID do link de partilha que abriu esta página (ex.: /inquerito?ref=...).
+    const linkUuid = new URLSearchParams(window.location.search).get('ref')
     try {
       const response = await fetch(`${API_BASE_URL}/inquerito`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, link_uuid: linkUuid || null }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.message || 'Erro ao submeter')
