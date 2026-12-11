@@ -28,7 +28,7 @@ const formatKz = (valor) => `Kz ${parseFloat(valor || 0).toLocaleString('pt-PT',
 function ModalEstoque({ title, onClose, onSubmit, children, isLoading }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-2xl bg-white shadow-xl my-auto">
+      <div className="w-full max-w-2xl rounded-2xl border border-gray-100 bg-white shadow-card shadow-xl my-auto">
         <div className="flex items-center justify-between border-b border-[#eceef0] px-4 py-3">
           <h3 className="text-sm sm:text-base font-semibold text-[#091426]">{title}</h3>
           <button onClick={onClose} className="rounded-lg p-1.5 text-gray-500 hover:bg-[#f7f9fb]"><X className="size-4" /></button>
@@ -37,7 +37,7 @@ function ModalEstoque({ title, onClose, onSubmit, children, isLoading }) {
           <div className="px-4 py-4">{children}</div>
           <div className="flex justify-end gap-2 border-t border-[#eceef0] px-4 py-3">
             <button type="button" onClick={onClose} className="rounded-lg border border-[#c5c6cd] px-3 py-1.5 text-xs sm:text-sm text-gray-700 hover:bg-[#f7f9fb]">Cancelar</button>
-            <button type="submit" disabled={isLoading} className="flex items-center gap-1.5 rounded-lg bg-[#006c49] px-3 py-1.5 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 disabled:opacity-60">
+            <button type="submit" disabled={isLoading} className="flex items-center gap-1.5 rounded-full bg-[#006c49] px-3 py-1.5 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 disabled:opacity-60">
               {isLoading && <Loader2 className="size-3.5 animate-spin" />} Guardar
             </button>
           </div>
@@ -159,12 +159,12 @@ export default function EstoqueTab({ produtos, movimentos, requisicoes, resumo, 
             <FileDown className="size-3.5 sm:size-4" /> Relatório
           </button>
           {activeSubTab === 'produtos' && podeGerir && (
-            <button onClick={() => setModalProduto({})} className="flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
+            <button onClick={() => setModalProduto({})} className="flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
               <Plus className="size-3.5 sm:size-4" /> Novo Produto
             </button>
           )}
           {activeSubTab === 'requisicoes' && (
-            <button onClick={() => setModalRequisicao({ itens: [] })} className="flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
+            <button onClick={() => setModalRequisicao({ itens: [] })} className="flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
               <Plus className="size-3.5 sm:size-4" /> Nova Requisição
             </button>
           )}
@@ -416,7 +416,7 @@ export default function EstoqueTab({ produtos, movimentos, requisicoes, resumo, 
                       <button onClick={() => setVerRequisicao(r)} className="rounded-lg border border-[#c5c6cd] p-1.5 text-[#45474c] hover:bg-[#f7f9fb]" title="Ver detalhe"><Eye className="size-3.5 sm:size-4" /></button>
                       {podeAprovar && r.estado === 'pendente' && (
                         <>
-                          <button onClick={() => onAprovarRequisicao(r)} className="rounded-lg bg-[#006c49] p-1.5 text-white hover:bg-[#006c49]/90" title="Aprovar"><CheckCircle className="size-3.5 sm:size-4" /></button>
+                          <button onClick={() => onAprovarRequisicao(r)} className="rounded-full bg-[#006c49] p-1.5 text-white hover:bg-[#006c49]/90" title="Aprovar"><CheckCircle className="size-3.5 sm:size-4" /></button>
                           <button onClick={() => onRejeitarRequisicao(r)} className="rounded-lg bg-red-600 p-1.5 text-white hover:bg-red-700" title="Rejeitar"><X className="size-3.5 sm:size-4" /></button>
                         </>
                       )}
@@ -458,7 +458,7 @@ export default function EstoqueTab({ produtos, movimentos, requisicoes, resumo, 
 
       {modalRequisicao && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-2xl bg-white shadow-xl my-auto">
+          <div className="w-full max-w-2xl rounded-2xl border border-gray-100 bg-white shadow-card shadow-xl my-auto">
             <div className="flex items-center justify-between border-b border-[#eceef0] px-4 py-3">
               <h3 className="text-sm sm:text-base font-semibold text-[#091426]">Nova Requisição de Material</h3>
               <button onClick={() => setModalRequisicao(null)} className="rounded-lg p-1.5 text-gray-500 hover:bg-[#f7f9fb]"><X className="size-4" /></button>
@@ -470,7 +470,7 @@ export default function EstoqueTab({ produtos, movimentos, requisicoes, resumo, 
 
       {verRequisicao && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-2xl bg-white shadow-xl my-auto">
+          <div className="w-full max-w-2xl rounded-2xl border border-gray-100 bg-white shadow-card shadow-xl my-auto">
             <div className="flex items-center justify-between border-b border-[#eceef0] px-4 py-3">
               <h3 className="text-sm sm:text-base font-semibold text-[#091426]">{verRequisicao.numero}</h3>
               <button onClick={() => setVerRequisicao(null)} className="rounded-lg p-1.5 text-gray-500 hover:bg-[#f7f9fb]"><X className="size-4" /></button>
@@ -512,11 +512,11 @@ function ProductForm({ produto }) {
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-      <div className="sm:col-span-2"><label className="text-xs sm:text-sm font-medium text-gray-700">Nome *</label><input name="nome" defaultValue={produto?.nome || ''} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Código</label><input name="codigo" defaultValue={produto?.codigo || ''} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Categoria</label><input name="categoria" defaultValue={produto?.categoria || ''} placeholder="Material de escrita" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Unidade</label><select name="unidade" defaultValue={produto?.unidade || 'un'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="un">un</option><option value="resma">resma</option><option value="pacote">pacote</option><option value="caixa">caixa</option><option value="litro">litro</option><option value="kg">kg</option><option value="metro">metro</option><option value="jogo">jogo</option></select></div>
-      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Preço de custo (Kz)</label><input type="number" step="0.01" min="0" name="preco_custo" defaultValue={produto?.preco_custo || ''} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+      <div className="sm:col-span-2"><label className="text-xs sm:text-sm font-medium text-gray-700">Nome *</label><input name="nome" defaultValue={produto?.nome || ''} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Código</label><input name="codigo" defaultValue={produto?.codigo || ''} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Categoria</label><input name="categoria" defaultValue={produto?.categoria || ''} placeholder="Material de escrita" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Unidade</label><select name="unidade" defaultValue={produto?.unidade || 'un'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="un">un</option><option value="resma">resma</option><option value="pacote">pacote</option><option value="caixa">caixa</option><option value="litro">litro</option><option value="kg">kg</option><option value="metro">metro</option><option value="jogo">jogo</option></select></div>
+      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Preço de custo (Kz)</label><input type="number" step="0.01" min="0" name="preco_custo" defaultValue={produto?.preco_custo || ''} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
       <div className="sm:col-span-2">
         <input type="hidden" name="controla_stock" value={controlaStock ? 'true' : 'false'} />
         <label className="flex items-center gap-2 rounded-lg border border-[#c5c6cd] bg-[#f7f9fb] px-3 py-2.5 cursor-pointer">
@@ -527,14 +527,14 @@ function ProductForm({ produto }) {
       </div>
       {controlaStock && (
         <>
-          <div><label className="text-xs sm:text-sm font-medium text-gray-700">Stock mínimo</label><input type="number" min="0" name="stock_minimo" defaultValue={produto?.stock_minimo ?? 0} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+          <div><label className="text-xs sm:text-sm font-medium text-gray-700">Stock mínimo</label><input type="number" min="0" name="stock_minimo" defaultValue={produto?.stock_minimo ?? 0} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
           {!produto?.id && (
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Stock inicial</label><input type="number" min="0" name="stock_atual" defaultValue={0} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Stock inicial</label><input type="number" min="0" name="stock_atual" defaultValue={0} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
           )}
         </>
       )}
-      <div className="sm:col-span-2"><label className="text-xs sm:text-sm font-medium text-gray-700">Localização</label><input name="localizacao" defaultValue={produto?.localizacao || ''} placeholder="Armazém A" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-      <div className="sm:col-span-2"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="observacao" defaultValue={produto?.observacao || ''} rows="2" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+      <div className="sm:col-span-2"><label className="text-xs sm:text-sm font-medium text-gray-700">Localização</label><input name="localizacao" defaultValue={produto?.localizacao || ''} placeholder="Armazém A" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+      <div className="sm:col-span-2"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="observacao" defaultValue={produto?.observacao || ''} rows="2" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
     </div>
   )
 }
@@ -547,22 +547,22 @@ function MovimentoForm({ produto, tipo, produtos }) {
       <div className="sm:col-span-2">
         <label className="text-xs sm:text-sm font-medium text-gray-700">Produto *</label>
         {produto ? (
-          <p className="mt-1 rounded-lg border border-gray-300 bg-[#f7f9fb] px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900">
+          <p className="mt-1 rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none bg-[#f7f9fb] px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900">
             {produto.nome} <span className="text-[#45474c]">(stock atual: {produto.stock_atual} {produto.unidade})</span>
           </p>
         ) : (
-          <select name="produto_id" defaultValue="" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required>
+          <select name="produto_id" defaultValue="" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required>
             <option value="">Seleccionar produto</option>
             {(produtos || []).filter(p => p.controla_stock !== false).map(p => <option key={p.id} value={p.id}>{p.nome} (stock: {p.stock_atual} {p.unidade})</option>)}
           </select>
         )}
       </div>
-      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo *</label><p className="mt-1 rounded-lg border border-gray-300 bg-[#f7f9fb] px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#006c49] capitalize">{tipo === 'entrada' ? 'Entrada' : 'Saída'}</p></div>
-      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Quantidade *</label><input type="number" min="1" name="quantidade" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-      {tipo === 'entrada' && <div><label className="text-xs sm:text-sm font-medium text-gray-700">Preço unitário (Kz)</label><input type="number" step="0.01" min="0" name="preco_unitario" placeholder="do produto" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>}
-      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data</label><input type="date" name="data_movimento" defaultValue={new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-      <div className="sm:col-span-2"><label className="text-xs sm:text-sm font-medium text-gray-700">Motivo</label><input name="motivo" placeholder={tipo === 'entrada' ? 'Compra, recebimento, stock inicial...' : 'Uso interno, venda, consumo...'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-      <div className="sm:col-span-2"><label className="text-xs sm:text-sm font-medium text-gray-700">Documento</label><input name="documento" placeholder="FT-001, factura..." className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo *</label><p className="mt-1 rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none bg-[#f7f9fb] px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#006c49] capitalize">{tipo === 'entrada' ? 'Entrada' : 'Saída'}</p></div>
+      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Quantidade *</label><input type="number" min="1" name="quantidade" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+      {tipo === 'entrada' && <div><label className="text-xs sm:text-sm font-medium text-gray-700">Preço unitário (Kz)</label><input type="number" step="0.01" min="0" name="preco_unitario" placeholder="do produto" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>}
+      <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data</label><input type="date" name="data_movimento" defaultValue={new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+      <div className="sm:col-span-2"><label className="text-xs sm:text-sm font-medium text-gray-700">Motivo</label><input name="motivo" placeholder={tipo === 'entrada' ? 'Compra, recebimento, stock inicial...' : 'Uso interno, venda, consumo...'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+      <div className="sm:col-span-2"><label className="text-xs sm:text-sm font-medium text-gray-700">Documento</label><input name="documento" placeholder="FT-001, factura..." className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
     </div>
   )
 }
@@ -595,20 +595,20 @@ function RequisicaoForm({ produtos, valorInicial, onSubmit, onCancel }) {
   return (
     <div className="px-4 py-3 space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div><label className="text-xs font-medium text-gray-700">Tipo</label><select value={tipo} onChange={(e) => setTipo(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs sm:text-sm"><option value="material">Material</option><option value="limpeza">Limpeza</option><option value="equipamento">Equipamento</option><option value="manutencao">Manutenção</option><option value="outro">Outro</option></select></div>
-        <div><label className="text-xs font-medium text-gray-700">Sector</label><input value={setor} onChange={(e) => setSetor(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs sm:text-sm" placeholder="Secretaria" /></div>
-        <div><label className="text-xs font-medium text-gray-700">Turma</label><input value={turma} onChange={(e) => setTurma(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs sm:text-sm" placeholder="Turma A" /></div>
+        <div><label className="text-xs font-medium text-gray-700">Tipo</label><select value={tipo} onChange={(e) => setTipo(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 py-1.5 text-xs sm:text-sm"><option value="material">Material</option><option value="limpeza">Limpeza</option><option value="equipamento">Equipamento</option><option value="manutencao">Manutenção</option><option value="outro">Outro</option></select></div>
+        <div><label className="text-xs font-medium text-gray-700">Sector</label><input value={setor} onChange={(e) => setSetor(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 py-1.5 text-xs sm:text-sm" placeholder="Secretaria" /></div>
+        <div><label className="text-xs font-medium text-gray-700">Turma</label><input value={turma} onChange={(e) => setTurma(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 py-1.5 text-xs sm:text-sm" placeholder="Turma A" /></div>
       </div>
 
       <div className="rounded-lg border border-[#eceef0] p-3 space-y-2">
         <p className="text-xs font-medium text-gray-700">Adicionar produto</p>
         <div className="flex flex-col sm:flex-row gap-2">
-          <select value={produtoSel} onChange={(e) => setProdutoSel(e.target.value)} className="flex-1 rounded-lg border border-gray-300 px-2 py-1.5 text-xs sm:text-sm">
+          <select value={produtoSel} onChange={(e) => setProdutoSel(e.target.value)} className="flex-1 rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 py-1.5 text-xs sm:text-sm">
             <option value="">Seleccionar produto</option>
             {(produtos || []).filter(p => p.ativo && p.controla_stock !== false).map(p => <option key={p.id} value={p.id}>{p.nome} (disponível: {p.stock_atual} {p.unidade})</option>)}
           </select>
-          <input type="number" min="1" value={qtd} onChange={(e) => setQtd(e.target.value)} className="w-full sm:w-24 rounded-lg border border-gray-300 px-2 py-1.5 text-xs sm:text-sm" />
-          <button onClick={adicionar} className="rounded-lg bg-[#006c49] px-3 py-1.5 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90"><Plus className="size-3.5 inline" /> Adicionar</button>
+          <input type="number" min="1" value={qtd} onChange={(e) => setQtd(e.target.value)} className="w-full sm:w-24 rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 py-1.5 text-xs sm:text-sm" />
+          <button onClick={adicionar} className="rounded-full bg-[#006c49] px-3 py-1.5 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90"><Plus className="size-3.5 inline" /> Adicionar</button>
         </div>
       </div>
 
@@ -632,14 +632,14 @@ function RequisicaoForm({ produtos, valorInicial, onSubmit, onCancel }) {
 
       <div>
         <label className="text-xs font-medium text-gray-700">Observação</label>
-        <textarea value={observacao} onChange={(e) => setObservacao(e.target.value)} rows="2" className="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs sm:text-sm" />
+        <textarea value={observacao} onChange={(e) => setObservacao(e.target.value)} rows="2" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 py-1.5 text-xs sm:text-sm" />
       </div>
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-[#eceef0] pt-3">
         <p className="text-sm text-[#45474c]">Total estimado: <strong className="text-[#091426]">{formatKz(total)}</strong></p>
         <div className="flex gap-2 w-full sm:w-auto">
           <button onClick={onCancel} className="flex-1 rounded-lg border border-[#c5c6cd] px-3 py-1.5 text-xs sm:text-sm text-gray-700 hover:bg-[#f7f9fb]">Cancelar</button>
-          <button onClick={submeter} disabled={itens.length === 0} className="flex-1 rounded-lg bg-[#006c49] px-3 py-1.5 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 disabled:opacity-50">Submeter requisição</button>
+          <button onClick={submeter} disabled={itens.length === 0} className="flex-1 rounded-full bg-[#006c49] px-3 py-1.5 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 disabled:opacity-50">Submeter requisição</button>
         </div>
       </div>
     </div>

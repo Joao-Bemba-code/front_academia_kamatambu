@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import {
   CheckCircle,
+  Loader2,
   ArrowRight,
   ArrowLeft,
   AlertCircle,
@@ -161,6 +162,30 @@ export default function InqueritoPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
+  // O inquérito só abre com um link de partilha válido (?ref=UUID).
+  const [linkUuid, setLinkUuid] = useState('')
+  const [linkEstado, setLinkEstado] = useState('a_verificar')
+
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get('ref')
+    if (!ref) {
+      setLinkEstado('invalido')
+      return
+    }
+    setLinkUuid(ref)
+    let vivo = true
+    fetch(`${API_BASE_URL}/inquerito/validar/${encodeURIComponent(ref)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (vivo) setLinkEstado(d && d.success ? 'valido' : 'invalido')
+      })
+      .catch(() => {
+        if (vivo) setLinkEstado('invalido')
+      })
+    return () => {
+      vivo = false
+    }
+  }, [])
 
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
 
@@ -211,14 +236,16 @@ export default function InqueritoPage() {
       return
     }
     setError('')
+    if (!linkUuid) {
+      setLinkEstado('invalido')
+      return
+    }
     setIsLoading(true)
-    // UUID do link de partilha que abriu esta página (ex.: /inquerito?ref=...).
-    const linkUuid = new URLSearchParams(window.location.search).get('ref')
     try {
       const response = await fetch(`${API_BASE_URL}/inquerito`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, link_uuid: linkUuid || null }),
+        body: JSON.stringify({ ...form, link_uuid: linkUuid }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.message || 'Erro ao submeter')
@@ -228,6 +255,43 @@ export default function InqueritoPage() {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  if (linkEstado !== 'valido') {
+    const aVerificar = linkEstado === 'a_verificar'
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#f6faff] px-4 py-12">
+        <div className="w-full max-w-md space-y-5 rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-card">
+          {aVerificar ? (
+            <>
+              <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#006c49]/10">
+                <Loader2 className="size-8 animate-spin text-[#006c49]" />
+              </div>
+              <h1 className="text-xl font-semibold text-[#222c44]">A validar o link...</h1>
+              <p className="text-sm text-gray-500">Só um momento.</p>
+            </>
+          ) : (
+            <>
+              <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-rose-50">
+                <AlertCircle className="size-9 text-rose-500" />
+              </div>
+              <h1 className="text-xl font-semibold text-[#222c44]">Link inválido ou expirado</h1>
+              <p className="text-sm leading-relaxed text-gray-500">
+                Este inquérito só abre com o link enviado pela Academia Kamatambu.
+                Pede um link novo à equipa.
+              </p>
+              <Link
+                href="/"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-6 py-3 text-sm font-medium text-white shadow-lg shadow-[#006c49]/20 transition-all hover:-translate-y-0.5 hover:bg-[#005a3d]"
+              >
+                Voltar ao início
+                <ArrowRight className="size-4" />
+              </Link>
+            </>
+          )}
+        </div>
+      </main>
+    )
   }
 
   if (success) {
@@ -245,7 +309,7 @@ export default function InqueritoPage() {
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <Link
               href="/"
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-5 py-3 text-sm font-semibold text-white hover:bg-[#005a3d] transition-colors"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#006c49] px-5 py-3 text-sm font-medium text-white shadow-lg shadow-[#006c49]/20 transition-all hover:-translate-y-0.5 hover:bg-[#005a3d]"
             >
               Voltar ao início <ArrowRight className="size-4" />
             </Link>
@@ -365,7 +429,7 @@ export default function InqueritoPage() {
                 <select
                   value={instSelect}
                   onChange={(e) => handleInstSelect(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm bg-white focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                 >
                   <option value="">Selecione a universidade...</option>
                   {UNIVERSIDADES_ICOLO_BENGO.map((u) => (
@@ -381,7 +445,7 @@ export default function InqueritoPage() {
                     value={form.instituicao_ensino}
                     onChange={(e) => set('instituicao_ensino', e.target.value)}
                     placeholder="Escreva o nome da instituição"
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                     autoFocus
                   />
                 )}
@@ -531,7 +595,7 @@ export default function InqueritoPage() {
                         value={form.curso_pretendido}
                         onChange={(e) => set('curso_pretendido', e.target.value)}
                         placeholder="Ex.: Inglês, Eletricidade, Excel, Design Gráfico"
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                        className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                       />
                       <p className="text-xs text-gray-400">
                         Escreve o curso que tens interesse. Podes deixar em branco se ainda não decidiste.
@@ -582,7 +646,7 @@ export default function InqueritoPage() {
                     type="text"
                     value={form.nome}
                     onChange={(e) => set('nome', e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                     placeholder="O seu nome"
                   />
                 </div>
@@ -594,7 +658,7 @@ export default function InqueritoPage() {
                     type="text"
                     value={form.whatsapp}
                     onChange={(e) => set('whatsapp', e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                     placeholder="+244 9xx xxx xxx"
                   />
                 </div>
@@ -608,7 +672,7 @@ export default function InqueritoPage() {
                   type="text"
                   value={form.curso_universitario}
                   onChange={(e) => set('curso_universitario', e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-[#006c49] focus:ring-2 focus:ring-[#006c49]/20 outline-none"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                   placeholder="Ex.: Engenharia Informática"
                 />
               </div>
@@ -663,7 +727,7 @@ export default function InqueritoPage() {
             <button
               type="button"
               onClick={goPrev}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+              className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
             >
               <ArrowLeft className="size-4" /> Voltar
             </button>
@@ -681,7 +745,7 @@ export default function InqueritoPage() {
               key="nav-next"
               type="button"
               onClick={goNext}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#006c49] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#005a3d] transition-colors"
+              className="inline-flex items-center gap-2 rounded-full bg-[#006c49] px-6 py-2.5 text-sm font-medium text-white shadow-lg shadow-[#006c49]/20 transition-all hover:-translate-y-0.5 hover:bg-[#005a3d]"
             >
               Continuar <ChevronRight className="size-4" />
             </button>
@@ -691,7 +755,7 @@ export default function InqueritoPage() {
               type="button"
               onClick={handleSubmit}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#006c49] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#005a3d] disabled:opacity-60 transition-colors"
+              className="inline-flex items-center gap-2 rounded-full bg-[#006c49] px-6 py-2.5 text-sm font-medium text-white shadow-lg shadow-[#006c49]/20 transition-all hover:-translate-y-0.5 hover:bg-[#005a3d] disabled:opacity-60"
             >
               {isLoading ? 'A submeter...' : 'Submeter inquérito'} <ArrowRight className="size-4" />
             </button>

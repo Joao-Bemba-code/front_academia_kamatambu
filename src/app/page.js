@@ -25,7 +25,6 @@ import {
   UserCheck,
   TrendingUp,
 } from 'lucide-react'
-import InqueritoModal from '../components/InqueritoModal'
 
 function useScrollAnimation(threshold = 0.1) {
   const [ref, setRef] = useState(null)
@@ -68,7 +67,7 @@ function Navbar() {
 
   return (
     <nav className={`fixed top-0 z-50 w-full transition-all duration-300 ${
-      scrolled ? 'bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-200' : 'bg-transparent'
+      scrolled ? 'bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-200' : 'bg-white/90 backdrop-blur-sm'
     }`}>
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center py-3 sm:py-4">
@@ -91,18 +90,14 @@ function Navbar() {
             <Link
               key={item.label}
               href={item.href}
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                scrolled
-                  ? 'text-gray-700 hover:text-[#006c49] hover:bg-[#006c49]/5'
-                  : 'text-white/90 hover:text-white hover:bg-white/10'
-              }`}
+                              className="rounded-full px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:text-[#006c49] hover:bg-[#006c49]/5"
             >
               {item.label}
             </Link>
           ))}
           <Link
             href="/auth/login"
-            className="ml-2 inline-flex items-center gap-2 rounded-lg bg-[#006c49] px-4 py-2 text-sm font-semibold text-white hover:bg-[#005a3d] transition-colors"
+            className="ml-2 inline-flex items-center gap-2 rounded-full bg-[#006c49] px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-[#006c49]/20 transition-all hover:-translate-y-0.5 hover:bg-[#005a3d]"
           >
             Entrar
             <ArrowRight className="size-4" />
@@ -111,11 +106,7 @@ function Navbar() {
 
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className={`rounded-lg p-2 transition-colors md:hidden ${
-            scrolled
-              ? 'text-gray-700 hover:bg-gray-100'
-              : 'text-white hover:bg-white/10'
-          }`}
+          className="rounded-full p-2 text-gray-700 transition-colors hover:bg-gray-100 md:hidden"
         >
           {isOpen ? <X className="size-6" /> : <Menu className="size-6" />}
         </button>
@@ -142,7 +133,7 @@ function Navbar() {
             <Link
               href="/auth/login"
               onClick={() => setIsOpen(false)}
-              className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-4 py-3 text-sm font-semibold text-white"
+              className="mt-2 flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-4 py-3 text-sm font-medium text-white"
             >
               Entrar
               <ChevronRight className="size-4" />
@@ -156,73 +147,80 @@ function Navbar() {
 
 function HeroSection() {
   return (
-    <section className="relative min-h-screen w-full bg-[#006c49]">
-      <div className="relative mx-auto flex max-w-7xl flex-col items-center justify-center gap-8 sm:gap-12 px-4 py-28 sm:py-32 md:flex-row md:py-40 lg:px-8">
-        <div className="flex-1 space-y-6 sm:space-y-8 text-center md:text-left">
-          <div>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-[1.1] tracking-tight text-white">
+    <section className="relative w-full overflow-hidden bg-[#f6faff]">
+      <div className="mx-auto max-w-7xl px-4 pt-32 pb-16 sm:px-6 sm:pt-36 sm:pb-24 lg:px-8">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+          <div className="flex flex-col gap-7 text-center lg:col-span-6 lg:text-left">
+            <div className="flex items-center justify-center gap-2 lg:justify-start">
+              <CheckCircle className="size-4 text-[#43c639]" />
+              <p className="text-xs font-semibold uppercase tracking-widest text-[#006c49] sm:text-sm">
+                Excelência em formação profissional
+              </p>
+            </div>
+
+            <h1 className="text-4xl font-semibold leading-[1.12] text-[#222c44] sm:text-5xl xl:text-6xl">
               Transforme a gestão da sua{' '}
-              <span className="text-white/90">formação profissional</span>
+              <span className="text-[#006c49]">formação profissional</span>
             </h1>
+
+            <p className="mx-auto max-w-xl text-base leading-relaxed text-gray-500 sm:text-lg lg:mx-0">
+              A Academia Kamatambu oferece uma plataforma completa para gerir cursos,
+              formadores, turmas e métricas de desempenho.
+            </p>
+
+            <ul className="hidden flex-col gap-3 sm:flex">
+              {[
+                { text: 'Gestão completa de cursos' },
+                { text: 'Acompanhamento em tempo real' },
+                { text: 'Certificação reconhecida' },
+              ].map((item, index) => (
+                <li key={index} className="flex items-center justify-center gap-3 text-sm text-gray-600 lg:justify-start">
+                  <CheckCircle className="size-4 shrink-0 text-[#006c49]" />
+                  {item.text}
+                </li>
+              ))}
+            </ul>
+
+            <div className="flex flex-col justify-center gap-3 pt-1 sm:flex-row lg:justify-start">
+              <Link
+                href="/auth/register"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-7 py-3.5 text-sm font-medium text-white shadow-lg shadow-[#006c49]/20 transition-all hover:-translate-y-0.5 hover:bg-[#005a3d]"
+              >
+                Começar agora
+                <ArrowRight className="size-4" />
+              </Link>
+              <Link
+                href="#sobre"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#006c49]/20 bg-white px-7 py-3.5 text-sm font-medium text-[#006c49] transition-all hover:-translate-y-0.5 hover:border-[#006c49]/40"
+              >
+                Saiba mais
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-5 pt-2 lg:justify-start">
+              {[
+                { icon: Shield, text: 'Dados seguros' },
+                { icon: BarChart3, text: 'Métricas em tempo real' },
+                { icon: Users, text: 'Gestão de formadores' },
+              ].map(({ icon: Icon, text }) => (
+                <div key={text} className="flex items-center gap-2 text-xs text-gray-500">
+                  <Icon className="size-3.5 text-[#006c49]/70" />
+                  <span>{text}</span>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <p className="mx-auto max-w-xl text-base sm:text-lg leading-relaxed text-white/80 md:mx-0 md:text-xl">
-            A Academia Kamatambu oferece uma plataforma completa para gerenciar cursos,
-            formadores, turmas e métricas de desempenho.
-          </p>
-
-          <ul className="hidden sm:flex flex-col gap-3 pt-2">
-            {[
-              { text: 'Gestão completa de cursos' },
-              { text: 'Acompanhamento em tempo real' },
-              { text: 'Certificação reconhecida' },
-            ].map((item, index) => (
-              <li key={index} className="flex items-center gap-3 text-sm text-white/85">
-                <CheckCircle className="size-4 text-white/60 shrink-0" />
-                {item.text}
-              </li>
-            ))}
-          </ul>
-
-          <div className="flex flex-col sm:flex-row gap-4 pt-2 justify-center md:justify-start">
-            <Link
-              href="/auth/register"
-              className="inline-flex items-center justify-center gap-2.5 rounded-lg bg-white px-7 py-3.5 text-sm font-bold text-[#006c49] transition-colors hover:bg-gray-50"
-            >
-              Começar agora
-              <ArrowRight className="size-4" />
-            </Link>
-            <Link
-              href="#sobre"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-white/10 px-7 py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/20"
-            >
-              Saiba mais
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-6 pt-4 justify-center md:justify-start">
-            {[
-              { icon: Shield, text: 'Dados seguros' },
-              { icon: BarChart3, text: 'Métricas em tempo real' },
-              { icon: Users, text: 'Gestão de formadores' },
-            ].map(({ icon: Icon, text }) => (
-              <div key={text} className="flex items-center gap-2 text-xs text-white/60">
-                <Icon className="size-3.5" />
-                <span>{text}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex-1 w-full max-w-lg md:max-w-xl">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl shadow-2xl">
-            <Image
-              src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
-              alt="Estudantes em formação profissional"
-              fill
-              className="object-cover"
-              priority
-            />
+          <div className="flex justify-center lg:col-span-6">
+            <div className="relative aspect-[4/3] w-full max-w-xl overflow-hidden rounded-3xl shadow-[0_40px_80px_-40px_rgba(34,44,68,0.35)]">
+              <Image
+                src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
+                alt="Estudantes em formação profissional"
+                fill
+                className="object-cover"
+                priority
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -270,7 +268,7 @@ function AboutSection() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {features.map((item, index) => (
             <AnimatedSection key={index}>
-              <div className="rounded-xl border border-gray-200 bg-white p-6 sm:p-8 transition-colors hover:border-[#006c49]/20">
+              <div className="h-full rounded-2xl border border-gray-100 bg-white p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-[#006c49]/10 sm:p-8">
                 <div className="flex size-11 items-center justify-center rounded-lg bg-[#006c49]/10 mb-5">
                   <item.icon className="size-5 text-[#006c49]" />
                 </div>
@@ -379,7 +377,7 @@ function ContactSection() {
             <div className="pt-4">
               <Link
                 href="mailto:contato@academiakamatambu.com"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#006c49] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#005a3d] transition-colors"
+                className="inline-flex items-center gap-2 rounded-full bg-[#006c49] px-6 py-2.5 text-sm font-medium text-white shadow-lg shadow-[#006c49]/20 transition-all hover:-translate-y-0.5 hover:bg-[#005a3d]"
               >
                 <Send className="size-4" />
                 Enviar mensagem
@@ -481,7 +479,6 @@ export default function HomePage() {
       <StatsSection />
       <ContactSection />
       <Footer />
-      <InqueritoModal />
     </main>
   )
 }

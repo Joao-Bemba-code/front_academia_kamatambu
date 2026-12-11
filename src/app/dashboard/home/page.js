@@ -64,6 +64,7 @@ import {
 } from 'lucide-react'
 import EstoqueTab from './estoque_tab'
 import InqueritosTab from './inqueritos_tab'
+import ProgramasTab from './programas_tab'
 
 // ========== URL BASE DA API ==========
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
@@ -868,13 +869,13 @@ function ViewModal({ isOpen, onClose, data, type }) {
       <div className="w-full max-w-3xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto rounded-xl sm:rounded-2xl bg-white p-4 sm:p-6 shadow-xl mx-2 sm:mx-0">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base sm:text-xl font-semibold text-gray-900">{getTitle()}</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+          <button onClick={onClose} className="rounded-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600">
             <X className="size-5 sm:size-6" />
           </button>
         </div>
         {renderDetails()}
         <div className="mt-6 flex justify-end border-t border-gray-200 pt-4">
-          <button onClick={onClose} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">
+          <button onClick={onClose} className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary/90">
             Fechar
           </button>
         </div>
@@ -916,20 +917,20 @@ function FormModal({ isOpen, onClose, title, children, onSubmit, isLoading, subm
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4">
-      <div className="w-full max-w-[95vw] sm:max-w-2xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto rounded-xl sm:rounded-2xl bg-white p-4 sm:p-6 shadow-xl mx-2 sm:mx-0">
+      <div className="mx-2 w-full max-w-[95vw] overflow-y-auto rounded-2xl bg-white p-4 shadow-card sm:mx-0 sm:max-w-2xl sm:rounded-3xl sm:p-6 max-h-[95vh] sm:max-h-[90vh]">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base sm:text-lg font-semibold text-gray-900">{title}</h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+          <button onClick={onClose} className="rounded-full p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600">
             <X className="size-5 sm:size-6" />
           </button>
         </div>
         <form onSubmit={onSubmit}>
           {children}
           <div className="mt-6 flex flex-col sm:flex-row justify-end gap-2 sm:gap-3 border-t border-gray-200 pt-4">
-            <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 order-2 sm:order-1">
+            <button type="button" onClick={onClose} className="order-2 rounded-full border border-gray-200 px-5 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 sm:order-1">
               Cancelar
             </button>
-            <button type="submit" disabled={isLoading} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50 order-1 sm:order-2">
+            <button type="submit" disabled={isLoading} className="order-1 rounded-full bg-primary px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50 sm:order-2">
               {isLoading ? <Loader2 className="size-4 animate-spin" /> : submitLabel}
             </button>
           </div>
@@ -940,13 +941,14 @@ function FormModal({ isOpen, onClose, title, children, onSubmit, isLoading, subm
 }
 
 // ========== SIDEBAR ==========
-function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTipo, userNome }) {
+function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTipo, userNome, pendingProgramas = 0 }) {
   const menuItems = [
     { id: 'dashboard', icon: Home, label: 'Dashboard' },
     { id: 'matriculas', icon: UserPlus, label: 'Matrículas' },
     { id: 'turmas', icon: UsersIcon, label: 'Turmas' },
     { id: 'cursos', icon: BookOpen, label: 'Cursos' },
     { id: 'formadores', icon: GraduationCap, label: 'Formadores' },
+    { id: 'programas', icon: FileText, label: 'Planos de Formação' },
     { id: 'tesouraria', icon: CreditCard, label: 'Tesouraria' },
     { id: 'estoque', icon: Warehouse, label: 'Estoque' },
     { id: 'academico', icon: Award, label: 'Gestão Acadêmica' },
@@ -955,10 +957,10 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
   ]
 
   const allowedTabs = {
-    admin: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'tesouraria', 'estoque', 'academico', 'usuarios', 'inqueritos'],
-    pedagogico: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'estoque', 'academico'],
+    admin: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'programas', 'tesouraria', 'estoque', 'academico', 'usuarios', 'inqueritos'],
+    pedagogico: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'programas', 'academico'],
     tesouraria: ['dashboard', 'tesouraria', 'estoque'],
-    formador: ['dashboard', 'academico', 'estoque'],
+    formador: ['dashboard', 'academico', 'programas'],
     recursos_humanos: ['dashboard']
   }
 
@@ -990,7 +992,7 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
         `}
       >
         <div className="flex items-center gap-3 px-5 py-5 border-b border-white/10 shrink-0">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#006c49]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#006c49]">
             <Image src="/LOGOTIPO 02.svg" alt="Academia Kamatambu" width={24} height={24} className="object-contain brightness-0 invert" />
           </div>
           <div>
@@ -999,7 +1001,7 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
           {filteredMenuItems.map((item) => {
             const Icon = item.icon
             const isActive = activeTab === item.id
@@ -1011,15 +1013,20 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
                   setIsOpen(false)
                 }}
                 className={`
-                  flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors
+                  flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-[13px] font-medium transition-all duration-300
                   ${isActive
-                    ? 'bg-[#006c49] text-white'
+                    ? 'bg-[#006c49] text-white shadow-lg shadow-[#006c49]/30'
                     : 'text-slate-400 hover:bg-white/5 hover:text-white'
                   }
                 `}
               >
                 <Icon className="size-[18px] shrink-0" />
                 <span className="truncate">{item.label}</span>
+                {item.id === 'programas' && pendingProgramas > 0 && (
+                  <span className="ml-auto shrink-0 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    {pendingProgramas}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -1028,7 +1035,7 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
         <div className="border-t border-white/10 p-3 shrink-0">
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-slate-400 transition-colors hover:bg-red-500/10 hover:text-red-400"
+            className="flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-[13px] font-medium text-slate-400 transition-colors hover:bg-red-500/10 hover:text-red-400"
           >
             <LogOut className="size-[18px] shrink-0" />
             <span className="truncate">Sair da conta</span>
@@ -1040,7 +1047,7 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
 }
 
 // ========== TOPBAR COM PESQUISA GLOBAL ==========
-function TopBar({ setIsSidebarOpen, onLogout, onSearch, userNome, userTipo, onOpenPerfil }) {
+function TopBar({ setIsSidebarOpen, onLogout, onSearch, userNome, userTipo, onOpenPerfil, pendingProgramas = 0, onOpenProgramas }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState([])
@@ -1119,7 +1126,7 @@ function TopBar({ setIsSidebarOpen, onLogout, onSearch, userNome, userTipo, onOp
       <div className="flex items-center gap-3 flex-1 min-w-0">
         <button
           onClick={() => setIsSidebarOpen(true)}
-          className="rounded-xl p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 lg:hidden shrink-0 transition-colors"
+          className="rounded-full p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 lg:hidden shrink-0"
         >
           <Menu className="size-5" />
         </button>
@@ -1135,7 +1142,7 @@ function TopBar({ setIsSidebarOpen, onLogout, onSearch, userNome, userTipo, onOp
                 setShowResults(true)
               }
             }}
-            className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2.5 pl-11 pr-4 text-sm text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-[#006c49] focus:bg-white focus:ring-1 focus:ring-[#006c49]/20"
+            className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-11 pr-4 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-[#006c49] focus:bg-white focus:ring-4 focus:ring-[#006c49]/10"
           />
           {searchQuery && (
             <button
@@ -1224,9 +1231,19 @@ function TopBar({ setIsSidebarOpen, onLogout, onSearch, userNome, userTipo, onOp
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        <button className="relative flex h-10 w-10 items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors">
+        <button
+          onClick={onOpenProgramas}
+          title={pendingProgramas > 0 ? `${pendingProgramas} plano(s) pendente(s)` : 'Sem notificações'}
+          className="relative flex h-10 w-10 items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+        >
           <Bell className="size-5" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
+          {pendingProgramas > 0 ? (
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+              {pendingProgramas}
+            </span>
+          ) : (
+            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+          )}
         </button>
         <div className="h-8 w-px bg-gray-200" />
         <div className="relative" ref={menuRef}>
@@ -1294,7 +1311,7 @@ function StatsCards({ stats }) {
         return (
           <div
             key={stat.label || index}
-            className="rounded-xl border border-gray-200 bg-white p-3 sm:p-5"
+            className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-5"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
@@ -1527,7 +1544,7 @@ function CrescimentoChart({ matriculas }) {
   const COLORS = ['#6366f1', '#8b5cf6', '#a78bfa', '#3b82f6', '#60a5fa', '#818cf8']
 
   return (
-    <div className="lg:col-span-2 rounded-xl border border-gray-200 bg-white overflow-hidden">
+    <div className="lg:col-span-2 rounded-2xl border border-gray-100 bg-white shadow-card overflow-hidden">
       <div className="px-6 pt-6 pb-4">
         <h2 className="text-lg font-bold text-gray-900">Evolução de Inscrições</h2>
         <p className="text-sm text-gray-500 mt-0.5">Dias com inscrições nos últimos 6 meses</p>
@@ -1814,13 +1831,13 @@ function FormadorDashboard({ turmas, matriculas, notas, userNome, onView }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
         {statsCards.map((stat, index) => (
-          <div key={stat.label || index} className="rounded-xl border border-gray-200 bg-white p-3 sm:p-5">
+          <div key={stat.label || index} className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[10px] sm:text-xs font-medium text-gray-500 truncate">{stat.label}</p>
                 <p className="text-lg sm:text-2xl font-bold text-gray-900 mt-0.5 sm:mt-1">{stat.value}</p>
               </div>
-              <div className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg bg-[#006c49]/10 text-[#006c49]">
+              <div className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full bg-[#006c49]/10 text-[#006c49]">
                 {stat.icon}
               </div>
             </div>
@@ -1938,7 +1955,7 @@ function MatriculasTab({ matriculas, loading, onEdit, onDelete, onView, onCreate
           <button onClick={onGeneratePDF} className="flex items-center justify-center gap-2 rounded-lg bg-red-600 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-red-700 transition-colors w-full sm:w-auto">
             <FileDown className="size-3.5 sm:size-4" /> <span>Gerar PDF</span>
           </button>
-          <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
+          <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
             <Plus className="size-3.5 sm:size-4" /> Nova Matrícula
           </button>
         </div>
@@ -2088,7 +2105,7 @@ function TurmasTab({ turmas, loading, onEdit, onDelete, onView, onCreate, cursos
           <button onClick={onGeneratePDF} className="flex items-center justify-center gap-2 rounded-lg bg-red-600 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-red-700 transition-colors w-full sm:w-auto">
             <FileDown className="size-3.5 sm:size-4" /> <span>Gerar PDF</span>
           </button>
-          <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
+          <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
             <Plus className="size-3.5 sm:size-4" /> Nova Turma
           </button>
         </div>
@@ -2178,7 +2195,7 @@ function CursosTab({ cursos, loading, onEdit, onDelete, onView, onCreate, onGene
           <button onClick={onGeneratePDF} className="flex items-center justify-center gap-2 rounded-lg bg-red-600 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-red-700 transition-colors w-full sm:w-auto">
             <FileDown className="size-3.5 sm:size-4" /> <span>Gerar PDF</span>
           </button>
-          <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
+          <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
             <Plus className="size-3.5 sm:size-4" /> Novo Curso
           </button>
         </div>
@@ -2269,7 +2286,7 @@ function FormadoresTab({ formadores, loading, onEdit, onDelete, onView, onCreate
           <button onClick={onGeneratePDF} className="flex items-center justify-center gap-2 rounded-lg bg-red-600 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-red-700 transition-colors w-full sm:w-auto">
             <FileDown className="size-3.5 sm:size-4" /> <span>Gerar PDF</span>
           </button>
-          <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
+          <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
             <Plus className="size-3.5 sm:size-4" /> Novo Formador
           </button>
         </div>
@@ -2366,7 +2383,7 @@ function FinanceiroResumo({ stats }) {
         return (
           <div
             key={index}
-            className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 transition-colors hover:bg-gray-50/50"
+            className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 transition-colors hover:bg-gray-50/50"
           >
             <div className="flex items-center gap-2.5 mb-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-50 border border-gray-100">
@@ -2401,7 +2418,7 @@ function GraficoReceitas({ dados }) {
   const spacing = (R - L) / n
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
+    <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-4 sm:p-5">
       <div className="mb-4">
         <h4 className="text-sm font-bold text-gray-900">Evolucao de Receitas</h4>
         <p className="text-[11px] text-gray-500">Arrecadacao vs previsao mensal</p>
@@ -2473,7 +2490,7 @@ function GraficoReceitas({ dados }) {
       </svg>
       <div className="mt-3 flex items-center justify-center gap-4 text-[11px] text-gray-600">
         <div className="flex items-center gap-1.5"><div className="h-2.5 w-4 rounded-sm" style={{ background: 'linear-gradient(180deg, #00a36b, #006c49)' }} />Receita</div>
-        <div className="flex items-center gap-1.5"><div className="h-2.5 w-4 rounded-sm bg-[#006c49]/10" />Previsao</div>
+        <div className="flex items-center gap-1.5"><div className="h-2.5 w-4 rounded-full bg-[#006c49]/10" />Previsao</div>
       </div>
     </div>
   )
@@ -2532,7 +2549,7 @@ function GraficoInadimplencia({ inadimplentes, dividas, onGerarNotaCobranca }) {
   }
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
+    <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-4 sm:p-5">
       <div className="mb-4">
         <h4 className="text-sm font-bold text-gray-900">Inadimplência</h4>
         <p className="text-[11px] text-gray-500">Alunos com débitos pendentes</p>
@@ -2898,7 +2915,7 @@ function NotaCobrancaModal({ isOpen, dividas, dividaInicial, matriculas, cursos,
       <div className="space-y-3">
         <div>
           <label className="text-xs sm:text-sm font-medium text-gray-700">Formando *</label>
-          <select value={alunoKey} onChange={(e) => setAlunoKey(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required>
+          <select value={alunoKey} onChange={(e) => setAlunoKey(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required>
             <option value="">Selecione o formando</option>
             {formandos.map(f => (
               <option key={f.key} value={f.key}>
@@ -2912,12 +2929,12 @@ function NotaCobrancaModal({ isOpen, dividas, dividaInicial, matriculas, cursos,
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="text-xs sm:text-sm font-medium text-gray-700">Mês a cobrar *</label>
-            <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required />
+            <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required />
             <p className="mt-1 text-[10px] text-gray-400">{mes ? formatarMesReferencia(mes) : 'Escolha o mês'}</p>
           </div>
           <div>
             <label className="text-xs sm:text-sm font-medium text-gray-700">Valor a cobrar (Kz) *</label>
-            <input type="number" min="0" step="0.01" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0.00" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required />
+            <input type="number" min="0" step="0.01" value={valor} onChange={(e) => setValor(e.target.value)} placeholder="0.00" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required />
             <p className="mt-1 text-[10px] text-gray-400">Sugerido automaticamente; pode corrigir.</p>
           </div>
         </div>
@@ -3210,16 +3227,16 @@ function TesourariaTab({
             </button>
           ) : activeSubTab === 'alugueres' ? (
             activeSalasTab === 'salas' ? (
-              <button onClick={onCreateSala} className="flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
+              <button onClick={onCreateSala} className="flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
                 <Plus className="size-3.5 sm:size-4" /> Nova Sala
               </button>
             ) : (
-              <button onClick={onCreateAluguer} className="flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
+              <button onClick={onCreateAluguer} className="flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
                 <Plus className="size-3.5 sm:size-4" /> Novo Aluguer
               </button>
             )
           ) : (
-            <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
+            <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
               <Plus className="size-3.5 sm:size-4" /> Novo Pagamento
             </button>
           )}
@@ -3254,7 +3271,7 @@ function TesourariaTab({
       {activeSubTab === 'entradas' && (<>
       <div className="flex items-center justify-between rounded-xl border border-[#eceef0] bg-white p-3 sm:p-4 shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg bg-[#006c49]/10">
+          <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-[#006c49]/10">
             <UsersIcon className="size-4 sm:size-5 text-[#006c49]" />
           </div>
           <div>
@@ -3262,7 +3279,7 @@ function TesourariaTab({
             <p className="text-[10px] sm:text-xs text-[#45474c]">Total de {matriculas?.length || 0} formando{(matriculas?.length || 0) !== 1 ? 's' : ''} registado{(matriculas?.length || 0) !== 1 ? 's' : ''}</p>
           </div>
         </div>
-        <button onClick={() => setShowMatriculasModal(true)} className="flex items-center gap-1.5 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 transition-colors">
+        <button onClick={() => setShowMatriculasModal(true)} className="flex items-center gap-1.5 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 transition-colors">
           <Eye className="size-3.5 sm:size-4" /> Ver todas
         </button>
       </div>
@@ -3361,7 +3378,7 @@ function TesourariaTab({
         {saidasPorForma.map((item) => {
           const Icon = item.icon
           return (
-            <div key={item.forma} className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm transition-colors hover:bg-gray-50/50">
+            <div key={item.forma} className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 shadow-sm transition-colors hover:bg-gray-50/50">
               <div className="flex items-center gap-2.5 mb-2.5">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-50 border border-gray-100">
                   <Icon className="size-4" style={{ color: item.accent }} />
@@ -3451,7 +3468,7 @@ function TesourariaTab({
           <p className="text-[10px] sm:text-xs text-[#45474c] mt-0.5">Formandos em cursos com <strong>pagamento mensal</strong> com mensalidades em aberto. Cada mensalidade vence no dia do início da formação e só é considerada dívida <strong>depois do dia 15 do mês seguinte</strong>, com acréscimo de <strong>Kz 3 000</strong>.</p>
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-          <button onClick={() => abrirNota(null)} className="flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#00583c] transition-colors w-full sm:w-auto">
+          <button onClick={() => abrirNota(null)} className="flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#00583c] transition-colors w-full sm:w-auto">
             <Plus className="size-3.5 sm:size-4" /> Nova Cobrança
           </button>
           {dividasAtivas.length > 0 && (
@@ -3463,21 +3480,21 @@ function TesourariaTab({
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-        <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
+        <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 shadow-sm">
           <div className="flex items-center gap-2.5 mb-2">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 border border-amber-200"><UsersIcon className="size-4 text-amber-600" /></div>
             <p className="text-[10px] sm:text-xs font-medium text-gray-500">Devedores</p>
           </div>
           <p className="text-xl sm:text-2xl font-bold text-[#091426]">{dividasAtivas.length}</p>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
+        <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 shadow-sm">
           <div className="flex items-center gap-2.5 mb-2">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 border border-red-200"><CalendarDays className="size-4 text-red-600" /></div>
             <p className="text-[10px] sm:text-xs font-medium text-gray-500">Meses em dívida</p>
           </div>
           <p className="text-xl sm:text-2xl font-bold text-red-600">{dividasAtivas.reduce((set, d) => { (d.meses || []).forEach(m => { if (m.ref_mes) set.add(m.ref_mes) }); return set }, new Set()).size}</p>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
+        <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 shadow-sm">
           <div className="flex items-center gap-2.5 mb-2">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 border border-red-200"><PiggyBank className="size-4 text-red-600" /></div>
             <p className="text-[10px] sm:text-xs font-medium text-gray-500">Total em dívida</p>
@@ -3591,21 +3608,21 @@ function TesourariaTab({
 
         {activeSalasTab === 'alugueres' && (<>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-            <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
+            <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 shadow-sm">
               <div className="flex items-center gap-2.5 mb-2">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#006c49]/10 border border-[#006c49]/20"><Wallet className="size-4 text-[#006c49]" /></div>
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#006c49]/10 border border-[#006c49]/20"><Wallet className="size-4 text-[#006c49]" /></div>
                 <p className="text-[10px] sm:text-xs font-medium text-gray-500">Arrecadado (pago)</p>
               </div>
               <p className="text-lg sm:text-xl font-bold text-[#006c49]">{formatarMoeda(totalAluguelArrecadado)}</p>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
+            <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 shadow-sm">
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 border border-amber-200"><Clock className="size-4 text-amber-600" /></div>
                 <p className="text-[10px] sm:text-xs font-medium text-gray-500">Em aberto</p>
               </div>
               <p className="text-lg sm:text-xl font-bold text-amber-600">{formatarMoeda(totalAluguelPendente)}</p>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
+            <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 shadow-sm">
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 border border-blue-200"><CalendarDays className="size-4 text-blue-600" /></div>
                 <p className="text-[10px] sm:text-xs font-medium text-gray-500">Alugueres registados</p>
@@ -3699,28 +3716,28 @@ function TesourariaTab({
  
         {activeSalasTab === 'salas' && (<>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3">
-            <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
+            <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 shadow-sm">
               <div className="flex items-center gap-2.5 mb-2">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#006c49]/10 border border-[#006c49]/20"><Building2 className="size-4 text-[#006c49]" /></div>
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#006c49]/10 border border-[#006c49]/20"><Building2 className="size-4 text-[#006c49]" /></div>
                 <p className="text-[10px] sm:text-xs font-medium text-gray-500">Total de Salas</p>
               </div>
               <p className="text-lg sm:text-xl font-bold text-[#091426]">{salas?.length || 0}</p>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
+            <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 shadow-sm">
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-green-50 border border-green-200"><CheckCircle className="size-4 text-green-600" /></div>
                 <p className="text-[10px] sm:text-xs font-medium text-gray-500">Disponíveis</p>
               </div>
               <p className="text-lg sm:text-xl font-bold text-green-600">{salasDisponiveis}</p>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
+            <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 shadow-sm">
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 border border-blue-200"><BookOpen className="size-4 text-blue-600" /></div>
                 <p className="text-[10px] sm:text-xs font-medium text-gray-500">Reservadas</p>
               </div>
               <p className="text-lg sm:text-xl font-bold text-blue-600">{(salas || []).filter(s => s.Status === 'Reservada').length}</p>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4 shadow-sm">
+            <div className="rounded-2xl border border-gray-100 bg-white shadow-card p-3 sm:p-4 shadow-sm">
               <div className="flex items-center gap-2.5 mb-2">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-50 border border-orange-200"><Clock className="size-4 text-orange-600" /></div>
                 <p className="text-[10px] sm:text-xs font-medium text-gray-500">Ocupadas</p>
@@ -3841,7 +3858,7 @@ function TesourariaTab({
             <select
               value={reportFilters.month}
               onChange={(e) => setReportFilters(f => ({ ...f, month: e.target.value }))}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-xs sm:text-sm text-gray-900 mb-4"
+              className="w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-3 py-2 text-xs sm:text-sm text-gray-900 mb-4"
             >
               <option value="all">Todos os meses</option>
               {mesesDisponiveis.map(m => <option key={m} value={m}>{mesLabel(m)}</option>)}
@@ -3884,7 +3901,7 @@ function TesourariaTab({
             </label>
 
             <div className="flex flex-col sm:flex-row gap-2">
-              <button onClick={() => setShowReportModal(false)} className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-xs sm:text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">Cancelar</button>
+              <button onClick={() => setShowReportModal(false)} className="flex-1 rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-4 py-2 text-xs sm:text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">Cancelar</button>
               <button onClick={() => { onGeneratePDF({ sections: reportFilters, month: reportFilters.month, incluirFormandos: reportFilters.formandos }); setShowReportModal(false) }} className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-xs sm:text-sm font-medium text-white hover:bg-red-700 transition-colors">Gerar Relatório</button>
             </div>
           </div>
@@ -3993,11 +4010,11 @@ function AcademicoTab({
           <p className="text-[10px] sm:text-xs lg:text-sm text-[#45474c] mt-0.5">Notas, avaliações e boletins dos alunos</p>
         </div>
         {ehFormadorView && (
-          <div className="w-full sm:w-auto rounded-lg bg-[#006c49]/5 border border-[#006c49]/20 px-3 sm:px-4 py-1.5 sm:py-2 text-[10px] sm:text-xs text-[#006c49]">
+          <div className="w-full sm:w-auto rounded-full bg-[#006c49]/5 border border-[#006c49]/20 px-3 sm:px-4 py-1.5 sm:py-2 text-[10px] sm:text-xs text-[#006c49]">
             Só pode avaliar formandos das suas próprias turmas
           </div>
         )}
-        <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
+        <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
           <Plus className="size-3.5 sm:size-4" /> Nova Avaliação
         </button>
       </div>
@@ -4135,7 +4152,7 @@ function AcademicoTab({
                   <button 
                     onClick={() => handleGerarBoletimClick(aluno.id)}
                     disabled={gerandoBoletim || !media}
-                    className="flex-1 rounded-lg bg-[#006c49] px-3 py-1 text-xs text-white hover:bg-[#006c49]/90 disabled:opacity-50"
+                    className="flex-1 rounded-full bg-[#006c49] px-3 py-1 text-xs text-white hover:bg-[#006c49]/90 disabled:opacity-50"
                   >
                     {gerandoBoletim ? <Loader2 className="size-3 animate-spin inline mr-1" /> : <FileDown className="size-3 inline mr-1" />}
                     Gerar Boletim
@@ -4428,7 +4445,7 @@ function PerfilModal({ isOpen, onClose, userNome, userEmail, userId, userTipo, o
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-hidden" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#006c49]/10 text-[#006c49]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#006c49]/10 text-[#006c49]">
               <User className="size-5" />
             </div>
             <div>
@@ -4461,14 +4478,14 @@ function PerfilModal({ isOpen, onClose, userNome, userEmail, userId, userTipo, o
             <form onSubmit={handleSaveProfile} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Nome Completo</label>
-                <input type="text" value={nome} onChange={e => setNome(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" required />
+                <input type="text" value={nome} onChange={e => setNome(e.target.value)} className="w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" required />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Email</label>
-                <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" required />
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" required />
               </div>
               <div className="pt-2">
-                <button type="submit" disabled={saving} className="w-full py-2.5 rounded-lg bg-[#006c49] text-white text-sm font-semibold hover:bg-[#005236] transition-colors disabled:opacity-50">
+                <button type="submit" disabled={saving} className="w-full py-2.5 rounded-full bg-[#006c49] text-white text-sm font-semibold hover:bg-[#005236] transition-colors disabled:opacity-50">
                   {saving ? 'A guardar...' : 'Guardar Alterações'}
                 </button>
               </div>
@@ -4479,14 +4496,14 @@ function PerfilModal({ isOpen, onClose, userNome, userEmail, userId, userTipo, o
             <form onSubmit={handleChangePassword} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Nova Senha</label>
-                <input type="password" value={novaSenha} onChange={e => setNovaSenha(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" required minLength={6} placeholder="Mínimo 6 caracteres" />
+                <input type="password" value={novaSenha} onChange={e => setNovaSenha(e.target.value)} className="w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" required minLength={6} placeholder="Mínimo 6 caracteres" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Confirmar Nova Senha</label>
-                <input type="password" value={confirmarSenha} onChange={e => setConfirmarSenha(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" required minLength={6} placeholder="Repita a nova senha" />
+                <input type="password" value={confirmarSenha} onChange={e => setConfirmarSenha(e.target.value)} className="w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-3 py-2.5 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" required minLength={6} placeholder="Repita a nova senha" />
               </div>
               <div className="pt-2">
-                <button type="submit" disabled={saving} className="w-full py-2.5 rounded-lg bg-[#006c49] text-white text-sm font-semibold hover:bg-[#005236] transition-colors disabled:opacity-50">
+                <button type="submit" disabled={saving} className="w-full py-2.5 rounded-full bg-[#006c49] text-white text-sm font-semibold hover:bg-[#005236] transition-colors disabled:opacity-50">
                   {saving ? 'A alterar...' : 'Alterar Senha'}
                 </button>
               </div>
@@ -4539,6 +4556,8 @@ export default function DashboardHome() {
   const [cursosList, setCursosList] = useState([])
   const [turmasList, setTurmasList] = useState([])
   const [formadoresList, setFormadoresList] = useState([])
+  const [programas, setProgramas] = useState([])
+  const [programasLoading, setProgramasLoading] = useState(false)
   const [fotoUrl, setFotoUrl] = useState(null)
   const [fotoPreview, setFotoPreview] = useState(null)
   const [fotoCertificadoUrl, setFotoCertificadoUrl] = useState(null)
@@ -6013,6 +6032,18 @@ export default function DashboardHome() {
     }
   }
 
+  const loadProgramas = async () => {
+    setProgramasLoading(true)
+    try {
+      const res = await apiFetch('/programas')
+      if (res.success) setProgramas(res.data || [])
+    } catch (error) {
+      console.error('Erro ao carregar programas:', error)
+    } finally {
+      setProgramasLoading(false)
+    }
+  }
+
   const showToast = (message, type = 'success') => {
     setToast({ message, type })
     setTimeout(() => setToast(null), 5000)
@@ -6317,7 +6348,11 @@ export default function DashboardHome() {
         setDividas(dividasRes.data || [])
       }
 
-      await loadEstoque()
+      const tipoAtual = (typeof window !== 'undefined' && localStorage.getItem('userTipo')) || userTipo
+      if (tipoAtual === 'admin' || tipoAtual === 'tesouraria') {
+        await loadEstoque()
+      }
+      await loadProgramas()
 
       try {
         const [cursosListRes, turmasListRes, formadoresListRes] = await Promise.all([
@@ -6935,6 +6970,39 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
     router.push('/auth/login')
   }
 
+  // Notificações de planos: actualiza o contador de pendentes ao voltar à janela
+  // e a cada minuto, para o admin ver novos pedidos sem recarregar a página.
+  useEffect(() => {
+    let ativo = true
+
+    const atualizarProgramas = async () => {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null
+      if (!token) return
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/programas`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const contentType = res.headers.get('content-type') || ''
+        if (!contentType.includes('application/json')) return
+        const data = await res.json()
+        if (ativo && data.success) setProgramas(data.data || [])
+      } catch {
+        // silencioso: não interrompe a navegação
+      }
+    }
+
+    const aoFocar = () => atualizarProgramas()
+    window.addEventListener('focus', aoFocar)
+    const temporizador = setInterval(atualizarProgramas, 60000)
+    atualizarProgramas()
+
+    return () => {
+      ativo = false
+      window.removeEventListener('focus', aoFocar)
+      clearInterval(temporizador)
+    }
+  }, [])
+
   // ========== CHECK ADMIN ACCESS ==========
   useEffect(() => {
     const checkAdminAccess = async () => {
@@ -7016,6 +7084,8 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
       switch (activeTab) {
         case 'academico':
           return <AcademicoTab notas={notas} loading={loading.notas} onEdit={(data) => handleOpenModal('notas', data)} onDelete={(id) => handleConfirmDelete(id, 'notas')} onView={(data) => handleOpenModal('view', data, 'notas')} onCreate={() => handleOpenModal('notas')} onGerarBoletim={handleGerarBoletim} onGerarAvaliacao={generateAvaliacaoPDF} matriculas={matriculas} cursosList={cursosList} formadoresList={formadoresList} userTipo={userTipo} />
+        case 'programas':
+          return <ProgramasTab programas={programas} loading={programasLoading} userTipo={userTipo} userNome={userNome} userId={userId} onRefresh={loadProgramas} showToast={showToast} />
         case 'estoque':
           return <EstoqueTab produtos={produtos} movimentos={movimentos} requisicoes={requisicoes} resumo={estoqueResumo} loading={loading.estoque} isAdmin={false} podeAprovar={false} onCriarRequisicao={handleCriarRequisicao} onCancelarRequisicao={(r) => handleDecidirRequisicao(r, 'cancelar')} onGerarPDF={gerarRelatorioEstoquePDF} />
         case 'dashboard':
@@ -7035,6 +7105,8 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
         return <CursosTab cursos={cursos} loading={loading.cursos} onEdit={(data) => handleOpenModal('cursos', data)} onDelete={(id) => handleConfirmDelete(id, 'cursos')} onView={(data) => handleOpenModal('view', data, 'cursos')} onCreate={() => handleOpenModal('cursos')} onGeneratePDF={generateCursosPDF} />
       case 'formadores':
         return <FormadoresTab formadores={formadores} loading={loading.formadores} onEdit={(data) => handleOpenModal('formadores', data)} onDelete={(id) => handleConfirmDelete(id, 'formadores')} onView={(data) => handleOpenModal('view', data, 'formadores')} onCreate={() => handleOpenModal('formadores')} onGeneratePDF={generateFormadoresPDF} />
+      case 'programas':
+        return <ProgramasTab programas={programas} loading={programasLoading} userTipo={userTipo} userNome={userNome} userId={userId} onRefresh={loadProgramas} showToast={showToast} />
       case 'tesouraria':
         return <TesourariaTab pagamentos={pagamentos} loading={loading.pagamentos} loadingMatriculas={loading.matriculas} stats={statsFinanceiro} inadimplentes={inadimplentes} matriculas={matriculas} cursos={cursos} saidas={saidas} onCreateSaida={() => handleOpenModal('saidas')} onEditSaida={(data) => handleOpenModal('saidas', data)} onDeleteSaida={(id) => handleConfirmDelete(id, 'saidas')} onViewSaida={(data) => handleOpenModal('view', data, 'saidas')} onGerarSaidaPDF={generateSaidaPDF} onEdit={(data) => handleOpenModal('pagamentos', data)} onDelete={(id) => handleConfirmDelete(id, 'pagamentos')} onView={(data) => handleOpenModal('view', data, 'pagamentos')} onCreate={() => handleOpenModal('pagamentos')} onGeneratePDF={generateRelatorioFinanceiro} onGerarComprovativo={generateComprovativoPDF} onEditMatricula={(data) => handleOpenModal('matriculas', data)} onDeleteMatricula={(id) => handleConfirmDelete(id, 'matriculas')} onViewMatricula={(data) => handleOpenModal('view', data, 'matriculas')} onCreateMatricula={() => handleOpenModal('matriculas')} dividas={dividas} dividasLoading={dividasLoading} onGerarNotaCobranca={generateNotaCobrancaPDF} onGerarNotasCobrancaAll={generateNotasCobrancaAllPDF} onViewDivida={(data) => handleOpenModal('view', data, 'dividas')} salas={salas} alugueres={alugueres} onCreateAluguer={() => handleOpenModal('alugueres')} onEditAluguer={(data) => handleOpenModal('alugueres', data)} onDeleteAluguer={(id) => handleConfirmDelete(id, 'alugueres')} onViewAluguer={(data) => handleOpenModal('view', data, 'alugueres')} onGerarAluguerPDF={generateAluguerPDF} onCreateSala={() => handleOpenModal('salas')} onEditSala={(data) => handleOpenModal('salas', data)} onDeleteSala={(id) => handleConfirmDelete(id, 'salas')} onViewSala={(data) => handleOpenModal('view', data, 'salas')} onRecalcularValorAluguer={recalcularValorAluguer} />
       case 'academico':
@@ -7052,9 +7124,9 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
 
   return (
     <div className="flex min-h-screen bg-gray-50/80">
-      <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} userTipo={userTipo} userNome={userNome} />
+      <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} userTipo={userTipo} userNome={userNome} pendingProgramas={programas.filter(p => p.Estado === 'pendente').length} />
       <div className="flex-1 flex flex-col min-h-screen overflow-hidden">
-        <TopBar setIsSidebarOpen={setIsSidebarOpen} onLogout={handleLogout} onSearch={handleGlobalSearch} userNome={userNome} userTipo={userTipo} onOpenPerfil={() => setShowPerfilModal(true)} />
+        <TopBar setIsSidebarOpen={setIsSidebarOpen} onLogout={handleLogout} onSearch={handleGlobalSearch} userNome={userNome} userTipo={userTipo} onOpenPerfil={() => setShowPerfilModal(true)} pendingProgramas={programas.filter(p => p.Estado === 'pendente').length} onOpenProgramas={() => setActiveTab('programas')} />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
           <div className="mx-auto max-w-[1400px] space-y-6">
             {renderContent()}
@@ -7076,16 +7148,16 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
         {/* Formulários para cada tipo */}
         {modalType === 'matriculas' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nome *</label><input name="Nome" defaultValue={modalData?.Nome} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Encarregado</label><input name="Encarregado" defaultValue={modalData?.Encarregado} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">BI/Cédula *</label><input name="BI_Cedula" defaultValue={modalData?.BI_Cedula} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Nascimento</label><input type="date" name="Nascimento" defaultValue={modalData?.Nascimento} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Estado Civil</label><select name="Estado_Civil" defaultValue={modalData?.Estado_Civil || 'Solteiro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Solteiro">Solteiro</option><option value="Casado">Casado</option><option value="Divorciado">Divorciado</option><option value="Viúvo">Viúvo</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Gênero *</label><select name="Genero" defaultValue={modalData?.Genero} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione</option><option value="Masculino">Masculino</option><option value="Feminino">Feminino</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Morada</label><input name="Morada" defaultValue={modalData?.Morada} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone *</label><input name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Turma *</label><select name="Turma" defaultValue={modalData?.Turma} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione uma turma</option>{turmasList && turmasList.length > 0 ? turmasList.map(turma => <option key={turma.id} value={turma.Turma}>{turma.Turma}</option>) : <option value="" disabled>Nenhuma turma cadastrada</option>}</select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nome *</label><input name="Nome" defaultValue={modalData?.Nome} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Encarregado</label><input name="Encarregado" defaultValue={modalData?.Encarregado} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">BI/Cédula *</label><input name="BI_Cedula" defaultValue={modalData?.BI_Cedula} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Nascimento</label><input type="date" name="Nascimento" defaultValue={modalData?.Nascimento} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Estado Civil</label><select name="Estado_Civil" defaultValue={modalData?.Estado_Civil || 'Solteiro'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Solteiro">Solteiro</option><option value="Casado">Casado</option><option value="Divorciado">Divorciado</option><option value="Viúvo">Viúvo</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Gênero *</label><select name="Genero" defaultValue={modalData?.Genero} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione</option><option value="Masculino">Masculino</option><option value="Feminino">Feminino</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Morada</label><input name="Morada" defaultValue={modalData?.Morada} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone *</label><input name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Turma *</label><select name="Turma" defaultValue={modalData?.Turma} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione uma turma</option>{turmasList && turmasList.length > 0 ? turmasList.map(turma => <option key={turma.id} value={turma.Turma}>{turma.Turma}</option>) : <option value="" disabled>Nenhuma turma cadastrada</option>}</select></div>
 
             <div className="col-span-full">
               {modalType === 'matriculas' && (() => {
@@ -7116,54 +7188,54 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
                 )
               })()}
             </div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulo</label><input type="number" name="Modulo" defaultValue={modalData?.Modulo || 1} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Inscrito'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Inscrito">Inscrito</option><option value="Admitido">Admitido</option><option value="Ativo">Ativo</option><option value="Desistente">Desistente</option><option value="Concluido">Concluído</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Matrícula</label><input type="date" name="Data_Matricula" defaultValue={modalData?.Data_Matricula || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Foto do Formando</label><input type="file" accept="image/*" onChange={(e) => handleFileUpload(e, 'Foto_User')} className="mt-1 w-full text-xs sm:text-sm text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-[#006c49] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#005a3d]" />{fotoPreview && <img src={fotoPreview} alt="Preview" className="mt-2 h-20 w-20 rounded-lg object-cover border" />}</div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Foto do Certificado</label><input type="file" accept="image/*" onChange={(e) => handleFileUpload(e, 'Foto_Certificado')} className="mt-1 w-full text-xs sm:text-sm text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-[#006c49] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#005a3d]" />{fotoCertificadoPreview && <img src={fotoCertificadoPreview} alt="Preview" className="mt-2 h-20 w-20 rounded-lg object-cover border" />}</div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulo</label><input type="number" name="Modulo" defaultValue={modalData?.Modulo || 1} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Inscrito'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Inscrito">Inscrito</option><option value="Admitido">Admitido</option><option value="Ativo">Ativo</option><option value="Desistente">Desistente</option><option value="Concluido">Concluído</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Matrícula</label><input type="date" name="Data_Matricula" defaultValue={modalData?.Data_Matricula || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Foto do Formando</label><input type="file" accept="image/*" onChange={(e) => handleFileUpload(e, 'Foto_User')} className="mt-1 w-full text-xs sm:text-sm text-gray-500 file:mr-3 file:rounded-full file:border-0 file:bg-[#006c49] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#005a3d]" />{fotoPreview && <img src={fotoPreview} alt="Preview" className="mt-2 h-20 w-20 rounded-lg object-cover border" />}</div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Foto do Certificado</label><input type="file" accept="image/*" onChange={(e) => handleFileUpload(e, 'Foto_Certificado')} className="mt-1 w-full text-xs sm:text-sm text-gray-500 file:mr-3 file:rounded-full file:border-0 file:bg-[#006c49] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#005a3d]" />{fotoCertificadoPreview && <img src={fotoCertificadoPreview} alt="Preview" className="mt-2 h-20 w-20 rounded-lg object-cover border" />}</div>
           </div>
         )}
 
         {modalType === 'turmas' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Turma *</label><input name="Turma" defaultValue={modalData?.Turma} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulo</label><input type="number" name="Modulo" defaultValue={modalData?.Modulo || 1} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Período</label><select name="Periodo" defaultValue={modalData?.Periodo || 'Manhã'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Manhã">Manhã</option><option value="Tarde">Tarde</option><option value="Noite">Noite</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Formador</label><select name="Formador" defaultValue={modalData?.Formador} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione um formador</option>{formadoresList && formadoresList.length > 0 ? formadoresList.map(formador => <option key={formador.id} value={formador.Nome}>{formador.Nome}</option>) : <option value="" disabled>Nenhum formador disponível</option>}</select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Capacidade Máxima</label><input type="number" name="Capacidade_Maxima" defaultValue={modalData?.Capacidade_Maxima || 30} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Início *</label><input type="date" name="Data_INIC" defaultValue={modalData?.Data_INIC} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Término *</label><input type="date" name="Data_Term" defaultValue={modalData?.Data_Term} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Sala</label><input name="Sala" defaultValue={modalData?.Sala} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Pendente'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Pendente">Pendente</option><option value="Ativa">Ativa</option><option value="Concluída">Concluída</option><option value="Cancelada">Cancelada</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Turma *</label><input name="Turma" defaultValue={modalData?.Turma} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulo</label><input type="number" name="Modulo" defaultValue={modalData?.Modulo || 1} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Período</label><select name="Periodo" defaultValue={modalData?.Periodo || 'Manhã'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Manhã">Manhã</option><option value="Tarde">Tarde</option><option value="Noite">Noite</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Formador</label><select name="Formador" defaultValue={modalData?.Formador} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione um formador</option>{formadoresList && formadoresList.length > 0 ? formadoresList.map(formador => <option key={formador.id} value={formador.Nome}>{formador.Nome}</option>) : <option value="" disabled>Nenhum formador disponível</option>}</select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Capacidade Máxima</label><input type="number" name="Capacidade_Maxima" defaultValue={modalData?.Capacidade_Maxima || 30} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Início *</label><input type="date" name="Data_INIC" defaultValue={modalData?.Data_INIC} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Término *</label><input type="date" name="Data_Term" defaultValue={modalData?.Data_Term} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Sala</label><input name="Sala" defaultValue={modalData?.Sala} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Pendente'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Pendente">Pendente</option><option value="Ativa">Ativa</option><option value="Concluída">Concluída</option><option value="Cancelada">Cancelada</option></select></div>
           </div>
         )}
 
         {modalType === 'cursos' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nome do Curso *</label><input name="Nome" defaultValue={modalData?.Nome} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Descrição</label><textarea name="Desc" defaultValue={modalData?.Desc} rows="3" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo de Curso *</label><select name="Tipo_curso" defaultValue={modalData?.Tipo_curso || 'Formação profissional inicial'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="Formação profissional inicial">Formação profissional inicial</option><option value="Formação profissional continua">Formação profissional continua</option><option value="Formação profissional de dupla Certificação">Formação profissional de dupla Certificação</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulos</label><input type="number" name="Modulos" defaultValue={modalData?.Modulos || 1} min="1" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Edição</label><select name="Edicao" defaultValue={modalData?.Edicao || '1º'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="1º">1º</option><option value="2º">2º</option><option value="3º">3º</option><option value="4º">4º</option><option value="5º">5º</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Duração</label><input name="Duracao" defaultValue={modalData?.Duracao} placeholder="Ex: 6 meses" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Carga Horária (horas)</label><input type="number" name="Carga_Horaria" defaultValue={modalData?.Carga_Horaria} min="0" placeholder="Ex: 120" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Valor do Curso (Kz)</label><input type="text" name="Valor_curso" defaultValue={modalData?.Valor_curso || "0.00"} placeholder="0.00" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Ativo'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Ativo">Ativo</option><option value="Inativo">Inativo</option><option value="Em desenvolvimento">Em desenvolvimento</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Paga Mensal</label><select name="paga_mensal" defaultValue={modalData?.paga_mensal || 'nao'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="nao">Não</option><option value="sim">Sim</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nome do Curso *</label><input name="Nome" defaultValue={modalData?.Nome} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Descrição</label><textarea name="Desc" defaultValue={modalData?.Desc} rows="3" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo de Curso *</label><select name="Tipo_curso" defaultValue={modalData?.Tipo_curso || 'Formação profissional inicial'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="Formação profissional inicial">Formação profissional inicial</option><option value="Formação profissional continua">Formação profissional continua</option><option value="Formação profissional de dupla Certificação">Formação profissional de dupla Certificação</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulos</label><input type="number" name="Modulos" defaultValue={modalData?.Modulos || 1} min="1" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Edição</label><select name="Edicao" defaultValue={modalData?.Edicao || '1º'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="1º">1º</option><option value="2º">2º</option><option value="3º">3º</option><option value="4º">4º</option><option value="5º">5º</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Duração</label><input name="Duracao" defaultValue={modalData?.Duracao} placeholder="Ex: 6 meses" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Carga Horária (horas)</label><input type="number" name="Carga_Horaria" defaultValue={modalData?.Carga_Horaria} min="0" placeholder="Ex: 120" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Valor do Curso (Kz)</label><input type="text" name="Valor_curso" defaultValue={modalData?.Valor_curso || "0.00"} placeholder="0.00" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Ativo'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Ativo">Ativo</option><option value="Inativo">Inativo</option><option value="Em desenvolvimento">Em desenvolvimento</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Paga Mensal</label><select name="paga_mensal" defaultValue={modalData?.paga_mensal || 'nao'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="nao">Não</option><option value="sim">Sim</option></select></div>
           </div>
         )}
 
         {modalType === 'formadores' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nome *</label><input name="Nome" defaultValue={modalData?.Nome} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Email *</label><input type="email" name="Email" defaultValue={modalData?.Email} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone *</label><input name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Especialidade *</label><input name="Especialidade" defaultValue={modalData?.Especialidade} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Gênero *</label><select name="Genero" defaultValue={modalData?.Genero} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione</option><option value="Masculino">Masculino</option><option value="Feminino">Feminino</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Turmas</label><input type="number" name="Turmas" defaultValue={modalData?.Turmas || 0} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Ativo'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Ativo">Ativo</option><option value="Inativo">Inativo</option><option value="Férias">Férias</option><option value="Afastado">Afastado</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nome *</label><input name="Nome" defaultValue={modalData?.Nome} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Email *</label><input type="email" name="Email" defaultValue={modalData?.Email} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone *</label><input name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Especialidade *</label><input name="Especialidade" defaultValue={modalData?.Especialidade} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Gênero *</label><select name="Genero" defaultValue={modalData?.Genero} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione</option><option value="Masculino">Masculino</option><option value="Feminino">Feminino</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Turmas</label><input type="number" name="Turmas" defaultValue={modalData?.Turmas || 0} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Ativo'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Ativo">Ativo</option><option value="Inativo">Inativo</option><option value="Férias">Férias</option><option value="Afastado">Afastado</option></select></div>
           </div>
         )}
 
@@ -7173,9 +7245,9 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
               <label className="text-xs sm:text-sm font-medium text-gray-700">Formando *</label>
               <div className="relative mt-1">
                 <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                <input type="text" placeholder="Digite para buscar formando..." value={studentSearch} onChange={(e) => { setStudentSearch(e.target.value); setShowDropdown(true) }} onFocus={() => setShowDropdown(true)} onBlur={() => setTimeout(() => setShowDropdown(false), 200)} className="w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" />
+                <input type="text" placeholder="Digite para buscar formando..." value={studentSearch} onChange={(e) => { setStudentSearch(e.target.value); setShowDropdown(true) }} onFocus={() => setShowDropdown(true)} onBlur={() => setTimeout(() => setShowDropdown(false), 200)} className="w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" />
                 {showDropdown && (
-                  <div className="absolute z-50 mt-1 w-full rounded-lg border border-gray-200 bg-white shadow-lg max-h-48 overflow-y-auto">
+                  <div className="absolute z-50 mt-1 w-full rounded-2xl border border-gray-100 bg-white shadow-card shadow-lg max-h-48 overflow-y-auto">
                     {matriculas && matriculas.length > 0 ? (
                       matriculas.filter(m => !studentSearch || m.Nome.toLowerCase().includes(studentSearch.toLowerCase())).map(m => (
                         <div key={m.id} className="px-3 py-2 text-xs hover:bg-[#006c49]/10 cursor-pointer border-b border-gray-100 last:border-0" onMouseDown={() => { setStudentSearch(m.Nome); setShowDropdown(false); document.getElementById('hidden-aluno-select').value = m.Nome }}>
@@ -7191,11 +7263,11 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
               </div>
               <select id="hidden-aluno-select" name="aluno" defaultValue={modalData?.aluno || ''} className="hidden" required><option value="">Selecione</option>{matriculas && matriculas.length > 0 ? matriculas.map(m => <option key={m.id} value={m.Nome}>{m.Nome}</option>) : null}</select>
             </div>
-            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Curso</label><select name="curso" defaultValue={modalData?.curso} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(c => <option key={c.id} value={c.Nome}>{c.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo *</label><select name="tipo" defaultValue={modalData?.tipo || 'mensalidade'} onChange={(e) => setPagoTipo(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="matricula">Matrícula</option><option value="mensalidade">Mensalidade</option><option value="certificado">Certificado</option><option value="taxa">Taxa</option><option value="venda">Venda de Artigos</option><option value="outro">Outro</option></select></div>
+            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Curso</label><select name="curso" defaultValue={modalData?.curso} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(c => <option key={c.id} value={c.Nome}>{c.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo *</label><select name="tipo" defaultValue={modalData?.tipo || 'mensalidade'} onChange={(e) => setPagoTipo(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="matricula">Matrícula</option><option value="mensalidade">Mensalidade</option><option value="certificado">Certificado</option><option value="taxa">Taxa</option><option value="venda">Venda de Artigos</option><option value="outro">Outro</option></select></div>
             <div>
               <label className="text-xs sm:text-sm font-medium text-gray-700">Mês que está a pagar{pagoTipo === 'mensalidade' ? ' *' : ''}</label>
-              <input type="month" name="mes_referencia" required={pagoTipo === 'mensalidade'} defaultValue={modalData ? (modalData.mes_referencia || '') : mesReferenciaAnterior()} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" />
+              <input type="month" name="mes_referencia" required={pagoTipo === 'mensalidade'} defaultValue={modalData ? (modalData.mes_referencia || '') : mesReferenciaAnterior()} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" />
               <p className="mt-1 text-[10px] leading-tight text-gray-400">Mês da mensalidade que este pagamento liquida. Para pagar dois meses no mesmo mês, registe um pagamento por cada mês (ex.: Novembro e depois Dezembro).</p>
               {(() => {
                 const nomeSel = (studentSearch || '').trim().toLowerCase()
@@ -7211,51 +7283,51 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
                 )
               })()}
             </div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento *</label><select name="forma_pagamento" defaultValue={modalData?.forma_pagamento || 'dinheiro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option><option value="importacao_debito">Importação de Débito</option><option value="pos">POS / Terminal</option><option value="cheque">Cheque</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Valor (Kz) *</label><input type="number" step="0.01" name="valor" defaultValue={modalData?.valor} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select key={pagoTipo} name="status" defaultValue={modalData?.status || (pagoTipo === 'venda' ? 'pago' : 'pendente')} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="pago">Pago</option><option value="pendente">Pendente</option><option value="parcial">Parcial</option><option value="cancelado">Cancelado</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Pagamento</label><input type="date" name="data_pagamento" defaultValue={modalData?.data_pagamento || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Vencimento</label><input type="date" name="data_vencimento" defaultValue={modalData?.data_vencimento} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="observacao" defaultValue={modalData?.observacao} rows="2" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento *</label><select name="forma_pagamento" defaultValue={modalData?.forma_pagamento || 'dinheiro'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option><option value="importacao_debito">Importação de Débito</option><option value="pos">POS / Terminal</option><option value="cheque">Cheque</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Valor (Kz) *</label><input type="number" step="0.01" name="valor" defaultValue={modalData?.valor} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select key={pagoTipo} name="status" defaultValue={modalData?.status || (pagoTipo === 'venda' ? 'pago' : 'pendente')} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="pago">Pago</option><option value="pendente">Pendente</option><option value="parcial">Parcial</option><option value="cancelado">Cancelado</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Pagamento</label><input type="date" name="data_pagamento" defaultValue={modalData?.data_pagamento || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Vencimento</label><input type="date" name="data_vencimento" defaultValue={modalData?.data_vencimento} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="observacao" defaultValue={modalData?.observacao} rows="2" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
           </div>
         )}
 
         {modalType === 'saidas' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Descrição *</label><input name="descricao" defaultValue={modalData?.descricao} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required placeholder="Ex: Salário do formador, Aluguel..." /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo *</label><select name="tipo" defaultValue={modalData?.tipo || 'outro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="salario">Salário</option><option value="aluguel">Aluguel</option><option value="material">Material</option><option value="equipamento">Equipamento</option><option value="servico">Serviço</option><option value="energia">Energia</option><option value="agua">Água</option><option value="internet">Internet</option><option value="manutencao">Manutenção</option><option value="imposto">Imposto</option><option value="outro">Outro</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Valor (Kz) *</label><input type="number" step="0.01" name="valor" defaultValue={modalData?.valor} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data *</label><input type="date" name="data_saida" defaultValue={modalData?.data_saida || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="status" defaultValue={modalData?.status || 'pago'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="pago">Pago</option><option value="pendente">Pendente</option><option value="cancelado">Cancelado</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento</label><select name="forma_pagamento" defaultValue={modalData?.forma_pagamento || 'dinheiro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option><option value="importacao_debito">Importação de Débito</option><option value="pos">POS / Terminal</option><option value="cheque">Cheque</option></select></div>
-            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="observacao" defaultValue={modalData?.observacao} rows="2" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Descrição *</label><input name="descricao" defaultValue={modalData?.descricao} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required placeholder="Ex: Salário do formador, Aluguel..." /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo *</label><select name="tipo" defaultValue={modalData?.tipo || 'outro'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="salario">Salário</option><option value="aluguel">Aluguel</option><option value="material">Material</option><option value="equipamento">Equipamento</option><option value="servico">Serviço</option><option value="energia">Energia</option><option value="agua">Água</option><option value="internet">Internet</option><option value="manutencao">Manutenção</option><option value="imposto">Imposto</option><option value="outro">Outro</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Valor (Kz) *</label><input type="number" step="0.01" name="valor" defaultValue={modalData?.valor} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data *</label><input type="date" name="data_saida" defaultValue={modalData?.data_saida || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="status" defaultValue={modalData?.status || 'pago'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="pago">Pago</option><option value="pendente">Pendente</option><option value="cancelado">Cancelado</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento</label><select name="forma_pagamento" defaultValue={modalData?.forma_pagamento || 'dinheiro'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option><option value="importacao_debito">Importação de Débito</option><option value="pos">POS / Terminal</option><option value="cheque">Cheque</option></select></div>
+            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="observacao" defaultValue={modalData?.observacao} rows="2" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
           </div>
         )}
 
         {modalType === 'alugueres' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Cliente *</label><input name="Cliente" defaultValue={modalData?.Cliente} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required placeholder="Nome do cliente que aluga a sala" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone</label><input name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" placeholder="Ex: 923 000 000" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Sala *</label><select name="Sala" required defaultValue={modalData?.Sala || ''} onChange={(e) => { const sala = salas.find(s => s.Nome === e.target.value); const el = document.getElementById('aluguer-sala-id'); if (el) el.value = sala ? sala.id : ''; recalcularValorAluguer() }} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione uma sala</option>{salas && salas.length > 0 ? salas.map(s => <option key={s.id} value={s.Nome}>{s.Nome}{s.Localizacao ? ` - ${s.Localizacao}` : ''} — h:{parseFloat(s.Preco_Hora || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} / d:{parseFloat(s.Preco_Dia || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} Kz</option>) : <option value="" disabled>Nenhuma sala registada</option>}</select><input id="aluguer-sala-id" name="sala_id" type="hidden" defaultValue={modalData?.sala_id || ''} /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo de Cobrança *</label><select id="aluguer-tipo-cobranca" name="Tipo_Cobranca" defaultValue={modalData?.Tipo_Cobranca || 'dia'} onChange={() => recalcularValorAluguer()} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="hora">Por hora</option><option value="dia">Por dia</option></select></div>
-            <div><label id="aluguer-duracao-rotulo" className="text-xs sm:text-sm font-medium text-gray-700">Duração (dias) *</label><input id="aluguer-duracao" type="number" step="0.01" min="0.01" name="Duracao" defaultValue={modalData?.Duracao || 1} onChange={() => recalcularValorAluguer()} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Início *</label><input type="date" name="Data_Inicio" defaultValue={modalData?.Data_Inicio || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Fim *</label><input type="date" name="Data_Fim" defaultValue={modalData?.Data_Fim || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Cliente *</label><input name="Cliente" defaultValue={modalData?.Cliente} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required placeholder="Nome do cliente que aluga a sala" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone</label><input name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" placeholder="Ex: 923 000 000" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Sala *</label><select name="Sala" required defaultValue={modalData?.Sala || ''} onChange={(e) => { const sala = salas.find(s => s.Nome === e.target.value); const el = document.getElementById('aluguer-sala-id'); if (el) el.value = sala ? sala.id : ''; recalcularValorAluguer() }} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione uma sala</option>{salas && salas.length > 0 ? salas.map(s => <option key={s.id} value={s.Nome}>{s.Nome}{s.Localizacao ? ` - ${s.Localizacao}` : ''} — h:{parseFloat(s.Preco_Hora || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} / d:{parseFloat(s.Preco_Dia || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} Kz</option>) : <option value="" disabled>Nenhuma sala registada</option>}</select><input id="aluguer-sala-id" name="sala_id" type="hidden" defaultValue={modalData?.sala_id || ''} /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo de Cobrança *</label><select id="aluguer-tipo-cobranca" name="Tipo_Cobranca" defaultValue={modalData?.Tipo_Cobranca || 'dia'} onChange={() => recalcularValorAluguer()} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="hora">Por hora</option><option value="dia">Por dia</option></select></div>
+            <div><label id="aluguer-duracao-rotulo" className="text-xs sm:text-sm font-medium text-gray-700">Duração (dias) *</label><input id="aluguer-duracao" type="number" step="0.01" min="0.01" name="Duracao" defaultValue={modalData?.Duracao || 1} onChange={() => recalcularValorAluguer()} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Início *</label><input type="date" name="Data_Inicio" defaultValue={modalData?.Data_Inicio || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Fim *</label><input type="date" name="Data_Fim" defaultValue={modalData?.Data_Fim || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Valor (Kz)</label><input id="aluguer-valor" type="number" step="0.01" name="Valor" readOnly tabIndex={-1} defaultValue={modalData?.Valor || ''} placeholder="Calculado automaticamente" className="mt-1 w-full rounded-lg border border-gray-200 bg-gray-50 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-500" /><p className="mt-1 text-[10px] text-gray-400">Total = preço (hora/dia) da sala × duração. Preenchido automaticamente.</p></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento *</label><select name="Forma_Pagamento" defaultValue={modalData?.Forma_Pagamento || 'dinheiro'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option><option value="importacao_debito">Importação de Débito</option><option value="pos">POS / Terminal</option><option value="cheque">Cheque</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'pendente'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="parcial">Parcial</option><option value="cancelado">Cancelado</option></select></div>
-            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="Observacao" defaultValue={modalData?.Observacao} rows="2" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Forma de Pagamento *</label><select name="Forma_Pagamento" defaultValue={modalData?.Forma_Pagamento || 'dinheiro'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="dinheiro">Dinheiro</option><option value="transferencia">Transferência</option><option value="deposito">Depósito</option><option value="multicaixa">Multicaixa</option><option value="importacao_debito">Importação de Débito</option><option value="pos">POS / Terminal</option><option value="cheque">Cheque</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'pendente'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="pendente">Pendente</option><option value="pago">Pago</option><option value="parcial">Parcial</option><option value="cancelado">Cancelado</option></select></div>
+            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="Observacao" defaultValue={modalData?.Observacao} rows="2" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
           </div>
         )}
 
         {modalType === 'salas' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nome da Sala *</label><input name="Nome" defaultValue={modalData?.Nome} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required placeholder="Ex: Sala 1" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Capacidade</label><input type="number" min="1" name="Capacidade" defaultValue={modalData?.Capacidade || 20} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Localização</label><input name="Localizacao" defaultValue={modalData?.Localizacao} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" placeholder="Ex: 1º andar" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Preço/Hora (Kz)</label><input type="number" step="0.01" min="0" name="Preco_Hora" defaultValue={modalData?.Preco_Hora || 0} placeholder="0.00" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Preço/Dia (Kz)</label><input type="number" step="0.01" min="0" name="Preco_Dia" defaultValue={modalData?.Preco_Dia || 0} placeholder="0.00" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Disponível'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Disponível">Disponível</option><option value="Reservada">Reservada</option><option value="Ocupada">Ocupada</option><option value="Em manutenção">Em manutenção</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nome da Sala *</label><input name="Nome" defaultValue={modalData?.Nome} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required placeholder="Ex: Sala 1" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Capacidade</label><input type="number" min="1" name="Capacidade" defaultValue={modalData?.Capacidade || 20} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Localização</label><input name="Localizacao" defaultValue={modalData?.Localizacao} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" placeholder="Ex: 1º andar" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Preço/Hora (Kz)</label><input type="number" step="0.01" min="0" name="Preco_Hora" defaultValue={modalData?.Preco_Hora || 0} placeholder="0.00" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Preço/Dia (Kz)</label><input type="number" step="0.01" min="0" name="Preco_Dia" defaultValue={modalData?.Preco_Dia || 0} placeholder="0.00" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Disponível'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Disponível">Disponível</option><option value="Reservada">Reservada</option><option value="Ocupada">Ocupada</option><option value="Em manutenção">Em manutenção</option></select></div>
           </div>
         )}
 
@@ -7266,18 +7338,18 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
                 <label className="text-xs sm:text-sm font-medium text-gray-700">Formando *</label>
                 <div className="relative mt-1">
                   <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
-                  <input type="text" placeholder="Buscar formando..." value={studentSearchNotas} onChange={(e) => setStudentSearchNotas(e.target.value)} className="w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" />
+                  <input type="text" placeholder="Buscar formando..." value={studentSearchNotas} onChange={(e) => setStudentSearchNotas(e.target.value)} className="w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" />
                 </div>
-                <select name="aluno_id" defaultValue="" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required>
+                <select name="aluno_id" defaultValue="" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required>
                   <option value="">Selecione um formando</option>
                   {matriculas && matriculas.length > 0
                     ? matriculas.filter(m => !studentSearchNotas || m.Nome.toLowerCase().includes(studentSearchNotas.toLowerCase())).map(m => <option key={m.id} value={m.id}>{m.Nome} - {m.Curso} ({m.Turma})</option>)
                     : <option value="" disabled>Nenhum formando cadastrado</option>}
                 </select>
               </div>
-              <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulo</label><input type="number" name="modulo" defaultValue="1" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-              <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data</label><input type="date" name="data_avaliacao" defaultValue={new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-              <div><label className="text-xs sm:text-sm font-medium text-gray-700">Formador</label><select name="formador" defaultValue="" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione um formador</option>{formadoresList && formadoresList.length > 0 ? formadoresList.map(f => <option key={f.id} value={f.Nome}>{f.Nome}</option>) : <option value="" disabled>Nenhum formador cadastrado</option>}</select></div>
+              <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulo</label><input type="number" name="modulo" defaultValue="1" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+              <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data</label><input type="date" name="data_avaliacao" defaultValue={new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+              <div><label className="text-xs sm:text-sm font-medium text-gray-700">Formador</label><select name="formador" defaultValue="" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione um formador</option>{formadoresList && formadoresList.length > 0 ? formadoresList.map(f => <option key={f.id} value={f.Nome}>{f.Nome}</option>) : <option value="" disabled>Nenhum formador cadastrado</option>}</select></div>
             </div>
             <div className="border-t border-gray-200 pt-4">
               <h4 className="text-sm font-semibold text-gray-900 mb-3">Critérios de Avaliação</h4>
@@ -7290,11 +7362,11 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
                       <p className="text-[10px] text-gray-500 truncate">{criterio.indicador}</p>
                     </div>
                     <span className="text-[10px] font-bold text-[#006c49] bg-[#006c49]/10 px-2 py-0.5 rounded-full shrink-0">{parseFloat(criterio.peso).toFixed(0)}%</span>
-                    <input type="number" step="0.1" min="0" max="20" name={`nota_${criterio.id}`} placeholder="0.0" className="w-20 rounded-lg border border-gray-300 px-2 py-1.5 text-xs text-center text-gray-900 focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" required />
+                    <input type="number" step="0.1" min="0" max="20" name={`nota_${criterio.id}`} placeholder="0.0" className="w-20 rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 py-1.5 text-xs text-center text-gray-900 focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" required />
                   </div>
                 ))}
               </div>
-              <div className="mt-3"><label className="text-xs sm:text-sm font-medium text-gray-700">Observacao</label><textarea name="observacao_geral" rows="2" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" placeholder="Observacoes gerais sobre a avaliacao..." /></div>
+              <div className="mt-3"><label className="text-xs sm:text-sm font-medium text-gray-700">Observacao</label><textarea name="observacao_geral" rows="2" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" placeholder="Observacoes gerais sobre a avaliacao..." /></div>
             </div>
           </div>
         )}
@@ -7304,24 +7376,24 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
               <label className="text-xs sm:text-sm font-medium text-gray-700">Formando *</label>
               <div className="relative mt-1">
                 <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
-                <input type="text" placeholder="Buscar formando..." value={studentSearchNotas} onChange={(e) => setStudentSearchNotas(e.target.value)} className="w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" />
+                <input type="text" placeholder="Buscar formando..." value={studentSearchNotas} onChange={(e) => setStudentSearchNotas(e.target.value)} className="w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900 outline-none focus:ring-2 focus:ring-[#006c49]/20 focus:border-[#006c49]" />
               </div>
-              <select name="aluno_id" defaultValue={modalData?.aluno_id} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required>
+              <select name="aluno_id" defaultValue={modalData?.aluno_id} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required>
                 <option value="">Selecione um formando</option>
                 {matriculas && matriculas.length > 0
                   ? matriculas.filter(m => !studentSearchNotas || m.Nome.toLowerCase().includes(studentSearchNotas.toLowerCase())).map(m => <option key={m.id} value={m.id}>{m.Nome}</option>)
                   : <option value="" disabled>Nenhum formando cadastrado</option>}
               </select>
             </div>
-            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Curso</label><input type="text" name="curso" defaultValue={modalData?.curso} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900 bg-gray-100" disabled placeholder="Será preenchido automaticamente" /></div>
-            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Disciplina *</label><input name="disciplina" defaultValue={modalData?.disciplina} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulo</label><input type="number" name="modulo" defaultValue={modalData?.modulo || 1} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo Avaliação *</label><select name="tipo_avaliacao" defaultValue={modalData?.tipo_avaliacao || 'prova'} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="prova">Prova</option><option value="trabalho">Trabalho</option><option value="projeto">Projeto</option><option value="exame">Exame</option><option value="participacao">Participação</option><option value="outro">Outro</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nota (0-20) *</label><input type="number" step="0.1" min="0" max="20" name="nota" defaultValue={modalData?.nota} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Peso</label><input type="number" step="0.1" min="0" name="peso" defaultValue={modalData?.peso || 1} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Avaliação</label><input type="date" name="data_avaliacao" defaultValue={modalData?.data_avaliacao || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Formador</label><select name="formador" defaultValue={modalData?.formador} className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione um formador</option>{formadoresList && formadoresList.length > 0 ? formadoresList.map(f => <option key={f.id} value={f.Nome}>{f.Nome}</option>) : <option value="" disabled>Nenhum formador cadastrado</option>}</select></div>
-            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="observacao" defaultValue={modalData?.observacao} rows="2" className="mt-1 w-full rounded-lg border border-gray-300 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Curso</label><input type="text" name="curso" defaultValue={modalData?.curso} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900 bg-gray-100" disabled placeholder="Será preenchido automaticamente" /></div>
+            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Disciplina *</label><input name="disciplina" defaultValue={modalData?.disciplina} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulo</label><input type="number" name="modulo" defaultValue={modalData?.modulo || 1} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo Avaliação *</label><select name="tipo_avaliacao" defaultValue={modalData?.tipo_avaliacao || 'prova'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="prova">Prova</option><option value="trabalho">Trabalho</option><option value="projeto">Projeto</option><option value="exame">Exame</option><option value="participacao">Participação</option><option value="outro">Outro</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nota (0-20) *</label><input type="number" step="0.1" min="0" max="20" name="nota" defaultValue={modalData?.nota} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Peso</label><input type="number" step="0.1" min="0" name="peso" defaultValue={modalData?.peso || 1} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data Avaliação</label><input type="date" name="data_avaliacao" defaultValue={modalData?.data_avaliacao || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Formador</label><select name="formador" defaultValue={modalData?.formador} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione um formador</option>{formadoresList && formadoresList.length > 0 ? formadoresList.map(f => <option key={f.id} value={f.Nome}>{f.Nome}</option>) : <option value="" disabled>Nenhum formador cadastrado</option>}</select></div>
+            <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Observação</label><textarea name="observacao" defaultValue={modalData?.observacao} rows="2" className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
           </div>
         )}
       </FormModal>
