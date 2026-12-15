@@ -24,6 +24,7 @@ import {
   BookOpen,
   UserCheck,
   TrendingUp,
+  Star,
 } from 'lucide-react'
 
 function useScrollAnimation(threshold = 0.1) {
@@ -283,13 +284,67 @@ function AboutSection() {
   )
 }
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
+
+function formatarNumero(valor) {
+  return String(valor).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}
+
+async function buscarMetricas() {
+  const res = await fetch(`${API_BASE_URL}/api/metricas`)
+  const json = await res.json()
+  if (!json.success) throw new Error('Não foi possível carregar as métricas.')
+  return json.data
+}
+
 function StatsSection() {
+  const [metricas, setMetricas] = useState(null)
+  const [avaliacao, setAvaliacao] = useState(0)
+  const [enviando, setEnviando] = useState(false)
+  const [msgAvaliacao, setMsgAvaliacao] = useState('')
+
+  useEffect(() => {
+    let ativo = true
+    buscarMetricas()
+      .then((dados) => { if (ativo) setMetricas(dados) })
+      .catch((erro) => console.error('Erro ao carregar métricas:', erro))
+    return () => { ativo = false }
+  }, [])
+
+  const enviarAvaliacao = async () => {
+    if (!avaliacao || enviando) return
+    setEnviando(true)
+    setMsgAvaliacao('')
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/avaliacoes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nota: avaliacao }),
+      })
+      const json = await res.json()
+      if (!res.ok || !json.success) {
+        throw new Error(json.message || 'Não foi possível enviar a avaliação.')
+      }
+      setMsgAvaliacao('Obrigado pela sua avaliação!')
+      setAvaliacao(0)
+      setMetricas(await buscarMetricas())
+    } catch (erro) {
+      setMsgAvaliacao(erro.message || 'Não foi possível enviar a avaliação.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  const satisfacao = metricas?.satisfacao?.total > 0
+    ? `${Number(metricas.satisfacao.media).toFixed(1)}/5`
+    : '—'
+
   const stats = [
-    { value: '1.248+', label: 'Formandos', icon: Users },
-    { value: '24', label: 'Cursos ativos', icon: BookOpen },
-    { value: '87.3%', label: 'Taxa de conclusão', icon: TrendingUp },
-    { value: '18', label: 'Formadores ativos', icon: UserCheck },
-    { value: '4.8/5', label: 'Satisfacao', icon: Award },
+    { value: metricas ? formatarNumero(metricas.formandos) : '—', label: 'Formandos', icon: Users },
+    { value: metricas ? formatarNumero(metricas.cursosAtivos) : '—', label: 'Cursos ativos', icon: BookOpen },
+    { value: metricas ? `${Number(metricas.taxaConclusao).toFixed(1)}%` : '—', label: 'Taxa de conclusão', icon: TrendingUp },
+    { value: metricas ? formatarNumero(metricas.formadoresAtivos) : '—', label: 'Formadores ativos', icon: UserCheck },
+    { value: satisfacao, label: 'Satisfação', icon: Award },
   ]
 
   return (
@@ -314,6 +369,47 @@ function StatsSection() {
               </div>
             )
           })}
+        </div>
+
+        <div className="mt-12 flex flex-col items-center gap-3 border-t border-white/10 pt-8 text-center">
+          <p className="text-sm font-medium text-white/80">
+            Avalie a sua experiência com a Academia Kamatambu
+          </p>
+          <div className="flex items-center gap-1">
+            {[1, 2, 3, 4, 5].map((nota) => (
+              <button
+                key={nota}
+                type="button"
+                onClick={() => setAvaliacao(nota)}
+                aria-label={`Avaliar com ${nota} estrela${nota > 1 ? 's' : ''}`}
+                className="rounded-md p-1 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <Star
+                  className={`size-7 sm:size-8 ${nota <= avaliacao ? 'text-amber-400' : 'text-white/30'}`}
+                  fill={nota <= avaliacao ? 'currentColor' : 'none'}
+                />
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={enviarAvaliacao}
+            disabled={!avaliacao || enviando}
+            className="mt-1 rounded-lg bg-[#006c49] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#005a3d] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {enviando ? 'A enviar...' : 'Enviar avaliação'}
+          </button>
+          {msgAvaliacao && (
+            <p
+              role="status"
+              className={`text-xs ${msgAvaliacao.startsWith('Obrigado') ? 'text-emerald-300' : 'text-red-300'}`}
+            >
+              {msgAvaliacao}
+            </p>
+          )}
+          {metricas?.satisfacao?.total === 0 && (
+            <p className="text-xs text-white/40">Ainda não há avaliações. Seja o primeiro a avaliar.</p>
+          )}
         </div>
       </div>
     </section>
