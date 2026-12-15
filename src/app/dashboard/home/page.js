@@ -64,6 +64,7 @@ import {
 } from 'lucide-react'
 import EstoqueTab from './estoque_tab'
 import InqueritosTab from './inqueritos_tab'
+import PreinscricoesTab from './preinscricoes_tab'
 import ProgramasTab from './programas_tab'
 
 // ========== URL BASE DA API ==========
@@ -953,12 +954,13 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
     { id: 'estoque', icon: Warehouse, label: 'Estoque' },
     { id: 'academico', icon: Award, label: 'Gestão Acadêmica' },
     ...(userTipo === 'admin' ? [{ id: 'usuarios', icon: Shield, label: 'Utilizadores' }] : []),
-    ...(userTipo === 'admin' ? [{ id: 'inqueritos', icon: FileText, label: 'Inquéritos' }] : [])
+    ...(userTipo === 'admin' ? [{ id: 'inqueritos', icon: FileText, label: 'Inquéritos' }] : []),
+    ...(['admin', 'pedagogico'].includes(userTipo) ? [{ id: 'preinscricoes', icon: UserPlus, label: 'Pré-inscrições' }] : [])
   ]
 
   const allowedTabs = {
-    admin: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'programas', 'tesouraria', 'estoque', 'academico', 'usuarios', 'inqueritos'],
-    pedagogico: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'programas', 'academico'],
+    admin: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'programas', 'tesouraria', 'estoque', 'academico', 'usuarios', 'inqueritos', 'preinscricoes'],
+    pedagogico: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'programas', 'academico', 'preinscricoes'],
     tesouraria: ['dashboard', 'tesouraria', 'estoque'],
     formador: ['dashboard', 'academico', 'programas'],
     recursos_humanos: ['dashboard']
@@ -7117,6 +7119,8 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
         return <UsuariosTab />
       case 'inqueritos':
         return <InqueritosTab />
+      case 'preinscricoes':
+        return <PreinscricoesTab userTipo={userTipo} />
       default:
         return <DashboardTab stats={stats} matriculas={matriculas} onEdit={(data) => handleOpenModal('matriculas', data)} onDelete={(id) => handleConfirmDelete(id, 'matriculas')} onView={(data) => handleOpenModal('view', data, 'matriculas')} crescimento={crescimento} inscricoesPorCurso={inscricoesPorCurso} onGeneratePDF={generateRelatorioGeral} />
     }

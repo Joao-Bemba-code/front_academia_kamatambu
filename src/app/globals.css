@@ -24,6 +24,7 @@
   --color-sidebar-hover: #1e293b;
   --color-sidebar-active: #006c49;
   --font-sans: var(--font-poppins), 'Poppins', system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-montserrat), 'Montserrat', system-ui, sans-serif;
   --font-serif: var(--font-poppins), 'Poppins', Georgia, serif;
   --color-midnight: #222c44;
   --color-grey: #57595f;
