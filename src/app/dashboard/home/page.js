@@ -942,7 +942,7 @@ function FormModal({ isOpen, onClose, title, children, onSubmit, isLoading, subm
 }
 
 // ========== SIDEBAR ==========
-function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTipo, userNome, pendingProgramas = 0 }) {
+function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTipo, userNome, pendingProgramas = 0, userPermissoes = null }) {
   const menuItems = [
     { id: 'dashboard', icon: Home, label: 'Dashboard' },
     { id: 'matriculas', icon: UserPlus, label: 'Inscrições' },
@@ -953,9 +953,9 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
     { id: 'tesouraria', icon: CreditCard, label: 'Tesouraria' },
     { id: 'estoque', icon: Warehouse, label: 'Estoque' },
     { id: 'academico', icon: Award, label: 'Gestão Acadêmica' },
-    ...(userTipo === 'admin' ? [{ id: 'usuarios', icon: Shield, label: 'Utilizadores' }] : []),
-    ...(userTipo === 'admin' ? [{ id: 'inqueritos', icon: FileText, label: 'Inquéritos' }] : []),
-    ...(['admin', 'pedagogico'].includes(userTipo) ? [{ id: 'preinscricoes', icon: UserPlus, label: 'Pré-inscrições' }] : [])
+    { id: 'usuarios', icon: Shield, label: 'Utilizadores' },
+    { id: 'inqueritos', icon: FileText, label: 'Inquéritos' },
+    { id: 'preinscricoes', icon: UserPlus, label: 'Pré-inscrições' }
   ]
 
   const allowedTabs = {
@@ -966,7 +966,14 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
     recursos_humanos: ['dashboard']
   }
 
-  const visibleTabs = allowedTabs[userTipo] || allowedTabs.admin
+  // Permissoes proprias dadas pelo administrador substituem as do tipo.
+  // O Dashboard fica sempre visivel. Utilizadores so para administradores.
+  const permissoesProprias = userTipo !== 'admin' && Array.isArray(userPermissoes) ? userPermissoes : null
+  const visibleTabs = userTipo === 'admin'
+    ? allowedTabs.admin
+    : (permissoesProprias !== null
+      ? ['dashboard', ...permissoesProprias.filter(id => id !== 'dashboard' && id !== 'usuarios')]
+      : (allowedTabs[userTipo] || allowedTabs.admin))
   const filteredMenuItems = menuItems.filter(item => visibleTabs.includes(item.id))
 
   const handleLogout = () => {
@@ -4257,10 +4264,46 @@ function RecursosHumanosTab() {
 }
 
 // ========== UTILIZADORES TAB ==========
+const MODULOS_PERMISSOES = [
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'matriculas', label: 'Inscrições' },
+  { id: 'turmas', label: 'Turmas' },
+  { id: 'cursos', label: 'Cursos' },
+  { id: 'formadores', label: 'Formadores' },
+  { id: 'programas', label: 'Planos de Formação' },
+  { id: 'tesouraria', label: 'Tesouraria' },
+  { id: 'estoque', label: 'Estoque' },
+  { id: 'academico', label: 'Gestão Académica' },
+  { id: 'inqueritos', label: 'Inquéritos' },
+  { id: 'preinscricoes', label: 'Pré-inscrições' },
+]
+
+const PERMISSOES_PADRAO_TIPO = {
+  pedagogico: ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'programas', 'academico', 'preinscricoes'],
+  tesouraria: ['dashboard', 'tesouraria', 'estoque'],
+  formador: ['dashboard', 'academico', 'programas'],
+  recursos_humanos: ['dashboard'],
+  pendente: [],
+}
+
+function parsePermissoesUser(valor) {
+  if (Array.isArray(valor)) return valor
+  if (!valor) return null
+  try {
+    const lista = typeof valor === 'string' ? JSON.parse(valor) : valor
+    return Array.isArray(lista) ? lista : null
+  } catch {
+    return null
+  }
+}
+
 function UsuariosTab() {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(null)
+  const [permUser, setPermUser] = useState(null)
+  const [permSelecionadas, setPermSelecionadas] = useState([])
+  const [savingPerm, setSavingPerm] = useState(false)
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
 
   const loadUsers = async () => {
@@ -4304,6 +4347,40 @@ function UsuariosTab() {
     setSaving(null)
   }
 
+  const abrirPermissoes = (user) => {
+    const proprias = parsePermissoesUser(user.permissoes)
+    const base = proprias !== null ? proprias : (PERMISSOES_PADRAO_TIPO[user.tipo] || ['dashboard'])
+    setPermUser(user)
+    setPermSelecionadas(base.filter(id => id !== 'dashboard'))
+  }
+
+  const togglePermissao = (id) => {
+    setPermSelecionadas(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  }
+
+  const guardarPermissoes = async (reporPadrao = false) => {
+    if (!permUser) return
+    setSavingPerm(true)
+    try {
+      const token = localStorage.getItem('token')
+      const enviar = reporPadrao ? null : permSelecionadas
+      const res = await fetch(`${API_BASE_URL}/auth/users/${permUser.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ permissoes: enviar })
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) throw new Error(data.message || 'Erro ao guardar permissões')
+      const novas = data.user ? data.user.permissoes : (reporPadrao ? null : permSelecionadas)
+      setUsers(prev => prev.map(u => u.id === permUser.id ? { ...u, permissoes: novas } : u))
+      setPermUser(null)
+    } catch (e) {
+      console.error(e)
+      alert(e.message || 'Erro ao guardar permissões')
+    }
+    setSavingPerm(false)
+  }
+
   const tipoLabel = { admin: 'Administrador', pedagogico: 'Pedagógico', tesouraria: 'Tesouraria', recursos_humanos: 'Recursos Humanos', formador: 'Formador', pendente: 'Pendente' }
   const tipoColor = { admin: 'bg-purple-100 text-purple-800', pedagogico: 'bg-blue-100 text-blue-800', tesouraria: 'bg-orange-100 text-orange-800', recursos_humanos: 'bg-teal-100 text-teal-800', formador: 'bg-amber-100 text-amber-800', pendente: 'bg-yellow-100 text-yellow-800' }
 
@@ -4323,12 +4400,16 @@ function UsuariosTab() {
                 <th className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3 text-[8px] sm:text-[10px] lg:text-[11px] font-medium uppercase tracking-wider text-[#45474c]">Email</th>
                 <th className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3 text-[8px] sm:text-[10px] lg:text-[11px] font-medium uppercase tracking-wider text-[#45474c]">Tipo</th>
                 <th className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3 text-[8px] sm:text-[10px] lg:text-[11px] font-medium uppercase tracking-wider text-[#45474c]">Admin</th>
+                <th className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3 text-[8px] sm:text-[10px] lg:text-[11px] font-medium uppercase tracking-wider text-[#45474c]">Módulos</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#c5c6cd]/50">
               {loading ? (
-                <tr><td colSpan="4" className="px-6 py-8 text-center"><Loader2 className="size-5 animate-spin mx-auto" /></td></tr>
-              ) : users.map(user => (
+                <tr><td colSpan="5" className="px-6 py-8 text-center"><Loader2 className="size-5 animate-spin mx-auto" /></td></tr>
+              ) : users.map(user => {
+                const ehAdmin = user.eAdmin || user.tipo === 'admin'
+                const proprias = parsePermissoesUser(user.permissoes)
+                return (
                 <tr key={user.id} className="transition-colors hover:bg-[#f7f9fb]">
                   <td className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3 font-semibold text-[#091426]">{user.Nome}</td>
                   <td className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3 text-[#45474c]">{user.Email}</td>
@@ -4356,12 +4437,95 @@ function UsuariosTab() {
                       {user.eAdmin ? 'Sim' : 'Não'}
                     </button>
                   </td>
+                  <td className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3">
+                    {ehAdmin ? (
+                      <span className="text-[10px] sm:text-xs text-[#45474c]">Acesso total</span>
+                    ) : (
+                      <button
+                        onClick={() => abrirPermissoes(user)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#006c49]/30 bg-[#006c49]/5 px-3 py-1 text-xs font-semibold text-[#006c49] transition-colors hover:bg-[#006c49]/10"
+                      >
+                        <Shield className="size-3.5" />
+                        {proprias !== null ? `${proprias.length} módulo(s)` : 'Padrão do tipo'}
+                      </button>
+                    )}
+                  </td>
                 </tr>
-              ))}
+              )})}
             </tbody>
           </table>
         </div>
       </div>
+
+      {permUser && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4" onClick={() => !savingPerm && setPermUser(null)}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-[#091426]">Permissões por módulo</h3>
+                <p className="mt-0.5 text-xs text-[#45474c]">{permUser.Nome} · {tipoLabel[permUser.tipo] || permUser.tipo}</p>
+              </div>
+              <button type="button" onClick={() => setPermUser(null)} disabled={savingPerm} className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700">
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <p className="mt-3 rounded-lg bg-[#f7f9fb] px-3 py-2 text-[11px] text-[#45474c]">
+              Escolha os módulos que este utilizador pode abrir. O Dashboard está sempre disponível.
+            </p>
+
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {MODULOS_PERMISSOES.map((m) => {
+                const bloqueado = m.id === 'dashboard'
+                const marcado = bloqueado || permSelecionadas.includes(m.id)
+                return (
+                  <label
+                    key={m.id}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs sm:text-sm transition-colors ${bloqueado ? 'border-[#eceef0] bg-[#f7f9fb] text-gray-400' : marcado ? 'border-[#006c49]/40 bg-[#006c49]/5 text-[#091426] cursor-pointer' : 'border-[#eceef0] bg-white text-[#45474c] cursor-pointer hover:bg-[#f7f9fb]'}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={marcado}
+                      disabled={bloqueado || savingPerm}
+                      onChange={() => togglePermissao(m.id)}
+                      className="size-4 accent-[#006c49]"
+                    />
+                    <span className="font-medium">{m.label}</span>
+                  </label>
+                )
+              })}
+            </div>
+
+            <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-4">
+              <button
+                type="button"
+                onClick={() => guardarPermissoes(true)}
+                disabled={savingPerm}
+                className="rounded-full border border-gray-200 px-4 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
+              >
+                Repor padrão do tipo
+              </button>
+              <button
+                type="button"
+                onClick={() => setPermUser(null)}
+                disabled={savingPerm}
+                className="rounded-full border border-gray-200 px-4 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => guardarPermissoes(false)}
+                disabled={savingPerm}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#006c49] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#006c49]/90 disabled:opacity-50"
+              >
+                {savingPerm && <Loader2 className="size-3.5 animate-spin" />}
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -4518,6 +4682,65 @@ function PerfilModal({ isOpen, onClose, userNome, userEmail, userId, userTipo, o
 }
 
 // ========== PÁGINA PRINCIPAL ==========
+// ========== NOTIFICAÇÕES NO APARELHO (WEB PUSH) ==========
+const TABS_VALIDAS = ['dashboard', 'matriculas', 'turmas', 'cursos', 'formadores', 'programas', 'tesouraria', 'estoque', 'academico', 'inqueritos', 'preinscricoes']
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const raw = window.atob(base64)
+  const out = new Uint8Array(raw.length)
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i)
+  return out
+}
+
+// Pede permissão (se ainda não pediu), subscreve o aparelho e guarda na API.
+async function activarNotificacoesPush(token) {
+  if (typeof window === 'undefined') return
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return
+  try {
+    const reg = await navigator.serviceWorker.register('/sw.js')
+    if (Notification.permission === 'denied') return
+    if (Notification.permission === 'default') {
+      const perm = await Notification.requestPermission()
+      if (perm !== 'granted') return
+    }
+    const keyRes = await fetch(`${API_BASE_URL}/api/push/vapid-public-key`)
+    if (!keyRes.ok) return
+    const keyData = await keyRes.json()
+    if (!keyData.success || !keyData.publicKey) return
+    const chaveNova = urlBase64ToUint8Array(keyData.publicKey)
+    let sub = await reg.pushManager.getSubscription()
+    // Se o aparelho está subscrito com outra chave (o servidor mudou de chaves),
+    // cancela a antiga e cria uma subscrição nova.
+    if (sub && sub.options && sub.options.applicationServerKey) {
+      const usada = new Uint8Array(sub.options.applicationServerKey)
+      let igual = usada.length === chaveNova.length
+      for (let i = 0; igual && i < usada.length; i++) {
+        if (usada[i] !== chaveNova[i]) igual = false
+      }
+      if (!igual) {
+        try { await sub.unsubscribe() } catch { /* ignora */ }
+        sub = null
+      }
+    }
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: chaveNova,
+      })
+    }
+    const payload = sub.toJSON ? sub.toJSON() : { endpoint: sub.endpoint }
+    await fetch(`${API_BASE_URL}/api/push/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ subscription: payload }),
+    })
+  } catch (e) {
+    console.warn('Notificações no aparelho não activadas:', e && e.message ? e.message : e)
+  }
+}
+
 export default function DashboardHome() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('dashboard')
@@ -4528,6 +4751,7 @@ export default function DashboardHome() {
   const [userNome, setUserNome] = useState('')
   const [userEmail, setUserEmail] = useState('')
   const [userId, setUserId] = useState(null)
+  const [userPermissoes, setUserPermissoes] = useState(null)
   const [showPerfilModal, setShowPerfilModal] = useState(false)
   const [perfilLoading, setPerfilLoading] = useState(false)
   const router = useRouter()
@@ -4763,6 +4987,25 @@ export default function DashboardHome() {
     window.addEventListener('navigateTo', handleNavigateTo)
     return () => window.removeEventListener('navigateTo', handleNavigateTo)
   }, [matriculas, turmas, cursos, formadores, pagamentos, notas])
+
+  // Ao clicar numa notificação com o painel já aberto, abre a aba certa.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return
+    const aoReceberMensagem = (event) => {
+      if (event.data && event.data.type === 'navigate' && event.data.tab) {
+        const tab = TABS_VALIDAS.includes(event.data.tab) ? event.data.tab : 'dashboard'
+        // Actualiza a URL para o clique seguinte abrir já na aba certa.
+        try {
+          const nova = new URL(window.location.href)
+          nova.searchParams.set('tab', tab)
+          window.history.replaceState(null, '', nova.toString())
+        } catch { /* ignora */ }
+        window.dispatchEvent(new CustomEvent('navigateTo', { detail: { tab } }))
+      }
+    }
+    navigator.serviceWorker.addEventListener('message', aoReceberMensagem)
+    return () => navigator.serviceWorker.removeEventListener('message', aoReceberMensagem)
+  }, [])
 
   // ========== GERAR PDF ==========
   const getLogoBase64 = async () => {
@@ -7083,6 +7326,11 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
           }
           setIsAdmin(true)
           const tipo = data.user.tipo || 'pedagogico'
+          const permissoesRaw = parsePermissoesUser(data.user.permissoes)
+          setUserPermissoes(permissoesRaw)
+          const modulosPermitidos = tipo === 'admin'
+            ? null
+            : (permissoesRaw !== null ? ['dashboard', ...permissoesRaw] : null)
           setUserTipo(tipo)
           setUserNome(data.user.Nome || data.user.nome || '')
           setUserEmail(data.user.Email || data.user.email || '')
@@ -7091,9 +7339,18 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
           localStorage.setItem('userName', data.user.Nome || data.user.nome || '')
           localStorage.setItem('userEmail', data.user.Email || data.user.email || '')
           localStorage.setItem('userId', data.user.id || '')
-          if (tipo === 'tesouraria') setActiveTab('tesouraria')
-          else if (tipo === 'pedagogico') setActiveTab('matriculas')
-          else if (tipo === 'formador') setActiveTab('academico')
+          const podeVer = (tab) => modulosPermitidos === null || modulosPermitidos.includes(tab)
+          if (tipo === 'tesouraria' && podeVer('tesouraria')) setActiveTab('tesouraria')
+          else if (tipo === 'pedagogico' && podeVer('matriculas')) setActiveTab('matriculas')
+          else if (tipo === 'formador' && modulosPermitidos === null) setActiveTab('academico')
+          else if (modulosPermitidos !== null) setActiveTab('dashboard')
+          // Link vindo de uma notificação: /dashboard/home?tab=inqueritos
+          try {
+            const tabUrl = new URLSearchParams(window.location.search).get('tab')
+            if (tabUrl && TABS_VALIDAS.includes(tabUrl) && podeVer(tabUrl)) setActiveTab(tabUrl)
+          } catch { /* ignora */ }
+          // Activa as notificações no aparelho deste utilizador.
+          activarNotificacoesPush(token)
           await loadData()
         } else {
           setIsAdmin(false)
@@ -7119,7 +7376,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
   if (!isAdmin) { return <AccessDenied /> }
 
   const renderContent = () => {
-    if (userTipo === 'formador') {
+    if (userTipo === 'formador' && !Array.isArray(userPermissoes)) {
       switch (activeTab) {
         case 'academico':
           return <AcademicoTab notas={notas} loading={loading.notas} onEdit={(data) => handleOpenModal('notas', data)} onDelete={(id) => handleConfirmDelete(id, 'notas')} onView={(data) => handleOpenModal('view', data, 'notas')} onCreate={() => handleOpenModal('notas')} onGerarBoletim={handleGerarBoletim} onGerarAvaliacao={generateAvaliacaoPDF} matriculas={matriculas} cursosList={cursosList} formadoresList={formadoresList} userTipo={userTipo} />
@@ -7165,7 +7422,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
 
   return (
     <div className="flex min-h-screen bg-gray-50/80">
-      <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} userTipo={userTipo} userNome={userNome} pendingProgramas={programas.filter(p => p.Estado === 'pendente').length} />
+      <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} userTipo={userTipo} userNome={userNome} userPermissoes={userPermissoes} pendingProgramas={programas.filter(p => p.Estado === 'pendente').length} />
       <div className="flex-1 flex flex-col min-h-screen overflow-hidden">
         <TopBar setIsSidebarOpen={setIsSidebarOpen} onLogout={handleLogout} onSearch={handleGlobalSearch} userNome={userNome} userTipo={userTipo} onOpenPerfil={() => setShowPerfilModal(true)} pendingProgramas={programas.filter(p => p.Estado === 'pendente').length} onOpenProgramas={() => setActiveTab('programas')} />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">

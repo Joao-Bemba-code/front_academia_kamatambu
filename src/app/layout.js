@@ -22,6 +22,7 @@ export const metadata = {
   description: 'Plataforma completa para gestão de cursos, formadores, turmas e métricas de desempenho da Academia Kamatambu. Centro de Formação Profissional em Luanda, Angola.',
   keywords: ['academia', 'formação profissional', 'gestão educacional', 'cursos', 'Luanda', 'Angola', 'Kamatambu'],
   authors: [{ name: 'Academia Kamatambu' }],
+  manifest: '/manifest.webmanifest',
   openGraph: {
     title: 'Academia Kamatambu - Gestão de Formação Profissional',
     description: 'Plataforma completa para gestão de cursos, formadores, turmas e métricas de desempenho.',
