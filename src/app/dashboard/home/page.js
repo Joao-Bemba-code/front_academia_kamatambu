@@ -851,7 +851,7 @@ function ViewModal({ isOpen, onClose, data, type }) {
 
   const getTitle = () => {
     switch (type) {
-      case 'matriculas': return 'Detalhes da Matrícula'
+      case 'matriculas': return 'Detalhes da Inscrição'
       case 'turmas': return 'Detalhes da Turma'
       case 'cursos': return 'Detalhes do Curso'
       case 'formadores': return 'Detalhes do Formador'
@@ -945,7 +945,7 @@ function FormModal({ isOpen, onClose, title, children, onSubmit, isLoading, subm
 function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTipo, userNome, pendingProgramas = 0 }) {
   const menuItems = [
     { id: 'dashboard', icon: Home, label: 'Dashboard' },
-    { id: 'matriculas', icon: UserPlus, label: 'Matrículas' },
+    { id: 'matriculas', icon: UserPlus, label: 'Inscrições' },
     { id: 'turmas', icon: UsersIcon, label: 'Turmas' },
     { id: 'cursos', icon: BookOpen, label: 'Cursos' },
     { id: 'formadores', icon: GraduationCap, label: 'Formadores' },
@@ -1950,15 +1950,15 @@ function MatriculasTab({ matriculas, loading, onEdit, onDelete, onView, onCreate
     <div className="space-y-3 sm:space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
         <div>
-          <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#091426]">Matrículas</h2>
-          <p className="text-[10px] sm:text-xs lg:text-sm text-[#45474c] mt-0.5">Gerencie todas as matrículas da academia.</p>
+          <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-[#091426]">Inscrições</h2>
+          <p className="text-[10px] sm:text-xs lg:text-sm text-[#45474c] mt-0.5">Gerencie todas as inscrições da academia.</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <button onClick={onGeneratePDF} className="flex items-center justify-center gap-2 rounded-lg bg-red-600 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-red-700 transition-colors w-full sm:w-auto">
             <FileDown className="size-3.5 sm:size-4" /> <span>Gerar PDF</span>
           </button>
           <button onClick={onCreate} className="flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 w-full sm:w-auto">
-            <Plus className="size-3.5 sm:size-4" /> Nova Matrícula
+            <Plus className="size-3.5 sm:size-4" /> Nova Inscrição
           </button>
         </div>
       </div>
@@ -1986,7 +1986,7 @@ function MatriculasTab({ matriculas, loading, onEdit, onDelete, onView, onCreate
         )}
       </div>
       <div className="text-xs sm:text-sm text-[#45474c]">
-        {filteredMatriculas.length > 0 ? <span>Mostrando <strong>{filteredMatriculas.length}</strong> matrícula{filteredMatriculas.length > 1 ? 's' : ''}</span> : <span>Nenhuma matrícula encontrada</span>}
+        {filteredMatriculas.length > 0 ? <span>Mostrando <strong>{filteredMatriculas.length}</strong> inscriç{filteredMatriculas.length > 1 ? 'ões' : 'ão'}</span> : <span>Nenhuma inscrição encontrada</span>}
       </div>
       <div className="overflow-hidden rounded-xl border border-[#eceef0] bg-white shadow-sm">
         <div className="overflow-x-auto">
@@ -3277,7 +3277,7 @@ function TesourariaTab({
             <UsersIcon className="size-4 sm:size-5 text-[#006c49]" />
           </div>
           <div>
-            <p className="text-xs sm:text-sm font-semibold text-[#091426]">Matrículas</p>
+            <p className="text-xs sm:text-sm font-semibold text-[#091426]">Inscrições</p>
             <p className="text-[10px] sm:text-xs text-[#45474c]">Total de {matriculas?.length || 0} formando{(matriculas?.length || 0) !== 1 ? 's' : ''} registado{(matriculas?.length || 0) !== 1 ? 's' : ''}</p>
           </div>
         </div>
@@ -4576,6 +4576,10 @@ export default function DashboardHome() {
   const [studentSearch, setStudentSearch] = useState('')
   const [studentSearchNotas, setStudentSearchNotas] = useState('')
   const [showDropdown, setShowDropdown] = useState(false)
+  const [preInscricoes, setPreInscricoes] = useState([])
+  const [preSearch, setPreSearch] = useState('')
+  const [showPreDropdown, setShowPreDropdown] = useState(false)
+  const [preSel, setPreSel] = useState(null)
   const [pagoTipo, setPagoTipo] = useState('')
   const [aluguerSalaId, setAluguerSalaId] = useState('')
 
@@ -5000,7 +5004,7 @@ export default function DashboardHome() {
   }
 
   const generateMatriculasPDF = async () => {
-    if (!matriculas || matriculas.length === 0) { showToast('Nenhuma matrícula encontrada para gerar PDF', 'warning'); return }
+    if (!matriculas || matriculas.length === 0) { showToast('Nenhuma inscrição encontrada para gerar PDF', 'warning'); return }
     try {
       const doc = new jsPDF('landscape', 'mm', 'a4')
       const inscritos = matriculas.filter(m => m.Status === 'Inscrito').length
@@ -5094,7 +5098,7 @@ export default function DashboardHome() {
       const doc = new jsPDF('landscape', 'mm', 'a4')
       const lm = 14, rm = doc.internal.pageSize.getWidth() - 14
       const startY = await addPDFHeader(doc, 'RELATÓRIO GERAL DA ACADÉMIA', [
-        { label: 'Matrículas', value: matriculas?.length || 0 },
+        { label: 'Inscrições', value: matriculas?.length || 0 },
         { label: 'Turmas', value: turmas?.length || 0 },
         { label: 'Cursos', value: cursos?.length || 0 },
         { label: 'Formadores', value: formadores?.length || 0 },
@@ -6722,6 +6726,28 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
     }
   }
 
+  const escolherPreInscrito = (p) => {
+    setPreSel(p)
+    setPreSearch(p.nome || '')
+    setShowPreDropdown(false)
+    const nomeEl = document.getElementById('matricula-nome')
+    if (nomeEl) nomeEl.value = p.nome || ''
+    const telEl = document.getElementById('matricula-telefone')
+    if (telEl) telEl.value = p.whatsapp || ''
+    const cursoEl = document.getElementById('matricula-curso')
+    if (cursoEl && p.curso_pretendido) {
+      const alvo = p.curso_pretendido.trim().toLowerCase()
+      const match = (cursosList || []).find((c) => (c.Nome || '').trim().toLowerCase() === alvo)
+      if (match) cursoEl.value = match.Nome
+    }
+    const biEl = document.getElementById('matricula-bi')
+    if (biEl) biEl.value = p.bi || ''
+    const nascEl = document.getElementById('matricula-nascimento')
+    if (nascEl) nascEl.value = p.data_nascimento ? String(p.data_nascimento).substring(0, 10) : ''
+    const genEl = document.getElementById('matricula-genero')
+    if (genEl) genEl.value = p.genero || ''
+  }
+
   // ========== HANDLE OPEN MODAL - CORRIGIDO ==========
   const handleOpenModal = (type, data = null, realType = null) => {
     // Se for 'view', abre o modal de visualização
@@ -6748,6 +6774,14 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
     setStudentSearchNotas('')
     setPagoTipo(data?.tipo || (type === 'pagamentos' ? 'mensalidade' : ''))
     setShowDropdown(false)
+    setPreSearch('')
+    setPreSel(null)
+    setShowPreDropdown(false)
+    if (type === 'matriculas' && !data) {
+      apiFetch('/preinscricoes')
+        .then((res) => { if (res && res.success) setPreInscricoes(res.data || []) })
+        .catch(() => {})
+    }
     setModalOpen(true)
   }
 
@@ -6865,10 +6899,13 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
       if (fotoUrl) data.Foto_User = fotoUrl
       if (fotoCertificadoUrl) data.Foto_Certificado = fotoCertificadoUrl
 
+      const preId = type === 'matriculas' ? preSel?.id : null
+      if (type === 'matriculas') delete data.preinscricao_id
       const endpoint = type === 'notas' || type === 'academico' ? '/academico/notas' : `/${type}`
       const response = await apiFetch(endpoint, { method: 'POST', body: JSON.stringify(data) })
       
       if (response.success) {
+        if (preId) { apiFetch(`/preinscricoes/${preId}`, { method: 'PATCH', body: JSON.stringify({ estado: 'inscrito' }) }).catch(() => {}) }
         showToast(response.message || `${type === 'notas' || type === 'academico' ? 'Avaliação' : type === 'saidas' ? 'Saída' : type === 'salas' ? 'Sala' : type === 'alugueres' ? 'Aluguer' : type.slice(0, -1)} ${type === 'salas' ? 'criada' : 'criado'} com sucesso!`, 'success')
         setModalOpen(false); setFotoUrl(null); setFotoPreview(null); setFotoCertificadoUrl(null); setFotoCertificadoPreview(null); loadData()
       } else {
@@ -7142,7 +7179,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
 
       <ConfirmModal isOpen={confirmModal.open} onClose={() => setConfirmModal({ open: false, id: null, type: '' })} onConfirm={handleConfirmarEliminarProduto} title="Confirmar exclusão" message={confirmModal.type === 'estoque_produtos' ? `Tem certeza que deseja eliminar o produto "${confirmModal.nome || ''}"? Se tiver movimentos registados, apenas será desactivado.` : `Tem certeza que deseja excluir ${confirmModal.type === 'salas' ? 'esta' : 'este'} ${confirmModal.type ? (confirmModal.type === 'salas' ? 'sala' : confirmModal.type.slice(0, -1)) : 'item'}? Esta ação não pode ser desfeita.`} isLoading={modalLoading} />
 
-      <FormModal isOpen={modalOpen && modalType !== 'view'} onClose={handleCloseModal} title={modalData ? `Editar ${modalType === 'salas' ? 'Sala' : modalType.slice(0, -1)}` : `${modalType === 'salas' ? 'Nova' : 'Novo'} ${modalType === 'salas' ? 'Sala' : modalType.slice(0, -1)}`} onSubmit={(e) => {
+      <FormModal isOpen={modalOpen && modalType !== 'view'} onClose={handleCloseModal} title={modalType === 'matriculas' ? (modalData ? 'Editar Inscrição' : 'Nova Inscrição') : modalData ? `Editar ${modalType === 'salas' ? 'Sala' : modalType.slice(0, -1)}` : `${modalType === 'salas' ? 'Nova' : 'Novo'} ${modalType === 'salas' ? 'Sala' : modalType.slice(0, -1)}`} onSubmit={(e) => {
         e.preventDefault()
         const formData = new FormData(e.target)
         const data = Object.fromEntries(formData.entries())
@@ -7152,49 +7189,68 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
         {/* Formulários para cada tipo */}
         {modalType === 'matriculas' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nome *</label><input name="Nome" defaultValue={modalData?.Nome} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            {!modalData && (
+              <div className="col-span-full">
+                <label className="text-xs sm:text-sm font-medium text-gray-700">Pré-inscrito (opcional)</label>
+                <div className="relative mt-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Buscar pré-inscrito por nome, WhatsApp ou curso..."
+                    value={preSearch}
+                    onChange={(e) => { setPreSearch(e.target.value); setPreSel(null); setShowPreDropdown(true) }}
+                    onFocus={() => setShowPreDropdown(true)}
+                    onBlur={() => setTimeout(() => setShowPreDropdown(false), 200)}
+                    className="w-full rounded-xl border border-gray-200 py-1.5 pl-9 pr-3 text-xs text-gray-900 outline-none transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 sm:py-2 sm:text-sm"
+                  />
+                  {showPreDropdown && (
+                    <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-2xl border border-gray-100 bg-white shadow-lg">
+                      {(() => {
+                        const termo = preSearch.trim().toLowerCase()
+                        const lista = (preInscricoes || []).filter((p) => !preSel && (!termo ||
+                          (p.nome || '').toLowerCase().includes(termo) ||
+                          (p.whatsapp || '').toLowerCase().includes(termo) ||
+                          (p.curso_pretendido || '').toLowerCase().includes(termo)))
+                        if (preInscricoes.length === 0) return <div className="px-3 py-4 text-center text-xs text-gray-400">Nenhuma pré-inscrição registada</div>
+                        if (lista.length === 0) return <div className="px-3 py-4 text-center text-xs text-gray-400">Nenhum pré-inscrito encontrado</div>
+                        return lista.map((p) => (
+                          <button
+                            type="button"
+                            key={p.id}
+                            onMouseDown={(e) => { e.preventDefault(); escolherPreInscrito(p) }}
+                            className="block w-full border-b border-gray-100 px-3 py-2 text-left text-xs last:border-0 hover:bg-[#006c49]/10"
+                          >
+                            <p className="font-medium text-gray-900">{p.nome}</p>
+                            <p className="text-[10px] text-gray-500">{p.curso_pretendido}{p.whatsapp ? ` — ${p.whatsapp}` : ''}</p>
+                          </button>
+                        ))
+                      })()}
+                    </div>
+                  )}
+                </div>
+                {preSel ? (
+                  <p className="mt-1 text-[11px] text-[#006c49]">
+                    Pré-inscrito selecionado: <strong>{preSel.nome}</strong>{preSel.curso_pretendido ? ` · Curso pedido: ${preSel.curso_pretendido}` : ''}{preSel.observacao ? ` · Obs.: ${preSel.observacao}` : ''}. Ao guardar, passa a estado &quot;Inscrito&quot;.
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[10px] text-gray-400">Escolha um pré-inscrito para preencher nome, telefone e curso. Também pode inscrever manualmente.</p>
+                )}
+              </div>
+            )}
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nome *</label><input id="matricula-nome" name="Nome" defaultValue={modalData?.Nome} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Encarregado</label><input name="Encarregado" defaultValue={modalData?.Encarregado} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">BI/Cédula *</label><input name="BI_Cedula" defaultValue={modalData?.BI_Cedula} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Nascimento</label><input type="date" name="Nascimento" defaultValue={modalData?.Nascimento} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">BI/Cédula (NIF) *</label><input id="matricula-bi" name="BI_Cedula" defaultValue={modalData?.BI_Cedula} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Nascimento</label><input id="matricula-nascimento" type="date" name="Nascimento" defaultValue={modalData?.Nascimento} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Estado Civil</label><select name="Estado_Civil" defaultValue={modalData?.Estado_Civil || 'Solteiro'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Solteiro">Solteiro</option><option value="Casado">Casado</option><option value="Divorciado">Divorciado</option><option value="Viúvo">Viúvo</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Gênero *</label><select name="Genero" defaultValue={modalData?.Genero} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione</option><option value="Masculino">Masculino</option><option value="Feminino">Feminino</option></select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Gênero *</label><select id="matricula-genero" name="Genero" defaultValue={modalData?.Genero} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione</option><option value="Masculino">Masculino</option><option value="Feminino">Feminino</option></select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Morada</label><input name="Morada" defaultValue={modalData?.Morada} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone *</label><input name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone *</label><input id="matricula-telefone" name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select id="matricula-curso" name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Turma *</label><select name="Turma" defaultValue={modalData?.Turma} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione uma turma</option>{turmasList && turmasList.length > 0 ? turmasList.map(turma => <option key={turma.id} value={turma.Turma}>{turma.Turma}</option>) : <option value="" disabled>Nenhuma turma cadastrada</option>}</select></div>
 
-            <div className="col-span-full">
-              {modalType === 'matriculas' && (() => {
-                const cursoInfo = cursosList && cursosList.find(c => c.Nome === modalData?.Curso)
-                const modulos = cursoInfo ? (parseInt(cursoInfo.Modulos) || 1) : 1
-                const pagaMensal = cursoInfo?.paga_mensal === 'sim'
-                if (modulos > 1 && pagaMensal) {
-                  return (
-                    <div className="rounded-lg border border-blue-200 bg-blue-50 p-2.5 sm:p-3">
-                      <div className="flex items-start gap-2">
-                        <Info className="size-4 shrink-0 mt-0.5 text-blue-600" />
-                        <p className="text-[10px] sm:text-xs text-blue-800">
-                          Este curso tem <strong>{modulos} módulos</strong> com pagamento mensal. As mensalidades <strong>não são geradas automaticamente</strong>: registe cada pagamento na <strong>Tesouraria</strong> e acompanhe as dívidas em <strong>Tesouraria &gt; Dívidas</strong>.
-                        </p>
-                      </div>
-                    </div>
-                  )
-                }
-                return (
-                  <div className="rounded-lg border border-blue-200 bg-blue-50 p-2.5 sm:p-3">
-                    <div className="flex items-start gap-2">
-                      <Info className="size-4 shrink-0 mt-0.5 text-blue-600" />
-                      <p className="text-[10px] sm:text-xs text-blue-800">
-                          As mensalidades deste curso são registadas <strong>manualmente</strong> na <strong>Tesouraria</strong>, indicando o <strong>Mês de Referência</strong> que a cobrança liquida (paga-se o mês depois de estudar: em Dezembro cobra-se Novembro). Cada mensalidade vence no dia do início da formação (ex.: turma começou dia 23, vence dia 23) e passa a dívida a partir do dia 15 do mês seguinte. As dívidas são controladas em <strong>Tesouraria &gt; Dívidas</strong>.
-                        </p>
-                    </div>
-                  </div>
-                )
-              })()}
-            </div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulo</label><input type="number" name="Modulo" defaultValue={modalData?.Modulo || 1} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Inscrito'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Inscrito">Inscrito</option><option value="Admitido">Admitido</option><option value="Ativo">Ativo</option><option value="Desistente">Desistente</option><option value="Concluido">Concluído</option></select></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Matrícula</label><input type="date" name="Data_Matricula" defaultValue={modalData?.Data_Matricula || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Data de Inscrição</label><input type="date" name="Data_Matricula" defaultValue={modalData?.Data_Matricula || new Date().toISOString().split('T')[0]} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Foto do Formando</label><input type="file" accept="image/*" onChange={(e) => handleFileUpload(e, 'Foto_User')} className="mt-1 w-full text-xs sm:text-sm text-gray-500 file:mr-3 file:rounded-full file:border-0 file:bg-[#006c49] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#005a3d]" />{fotoPreview && <img src={fotoPreview} alt="Preview" className="mt-2 h-20 w-20 rounded-lg object-cover border" />}</div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Foto do Certificado</label><input type="file" accept="image/*" onChange={(e) => handleFileUpload(e, 'Foto_Certificado')} className="mt-1 w-full text-xs sm:text-sm text-gray-500 file:mr-3 file:rounded-full file:border-0 file:bg-[#006c49] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-[#005a3d]" />{fotoCertificadoPreview && <img src={fotoCertificadoPreview} alt="Preview" className="mt-2 h-20 w-20 rounded-lg object-cover border" />}</div>
           </div>
@@ -7203,7 +7259,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
         {modalType === 'turmas' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Turma *</label><input name="Turma" defaultValue={modalData?.Turma} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select id="matricula-curso" name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Módulo</label><input type="number" name="Modulo" defaultValue={modalData?.Modulo || 1} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Período</label><select name="Periodo" defaultValue={modalData?.Periodo || 'Manhã'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Manhã">Manhã</option><option value="Tarde">Tarde</option><option value="Noite">Noite</option></select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Formador</label><select name="Formador" defaultValue={modalData?.Formador} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione um formador</option>{formadoresList && formadoresList.length > 0 ? formadoresList.map(formador => <option key={formador.id} value={formador.Nome}>{formador.Nome}</option>) : <option value="" disabled>Nenhum formador disponível</option>}</select></div>
@@ -7234,9 +7290,9 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Nome *</label><input name="Nome" defaultValue={modalData?.Nome} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Email *</label><input type="email" name="Email" defaultValue={modalData?.Email} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone *</label><input name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone *</label><input id="matricula-telefone" name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Especialidade *</label><input name="Especialidade" defaultValue={modalData?.Especialidade} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Curso *</label><select id="matricula-curso" name="Curso" defaultValue={modalData?.Curso} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione um curso</option>{cursosList && cursosList.length > 0 ? cursosList.map(curso => <option key={curso.id} value={curso.Nome}>{curso.Nome}</option>) : <option value="" disabled>Nenhum curso cadastrado</option>}</select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Gênero *</label><select name="Genero" defaultValue={modalData?.Genero} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="">Selecione</option><option value="Masculino">Masculino</option><option value="Feminino">Feminino</option></select></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Turmas</label><input type="number" name="Turmas" defaultValue={modalData?.Turmas || 0} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Status</label><select name="Status" defaultValue={modalData?.Status || 'Ativo'} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="Ativo">Ativo</option><option value="Inativo">Inativo</option><option value="Férias">Férias</option><option value="Afastado">Afastado</option></select></div>
@@ -7311,7 +7367,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
         {modalType === 'alugueres' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div className="col-span-full"><label className="text-xs sm:text-sm font-medium text-gray-700">Cliente *</label><input name="Cliente" defaultValue={modalData?.Cliente} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required placeholder="Nome do cliente que aluga a sala" /></div>
-            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone</label><input name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" placeholder="Ex: 923 000 000" /></div>
+            <div><label className="text-xs sm:text-sm font-medium text-gray-700">Telefone</label><input id="matricula-telefone" name="Telefone" defaultValue={modalData?.Telefone} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" placeholder="Ex: 923 000 000" /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Sala *</label><select name="Sala" required defaultValue={modalData?.Sala || ''} onChange={(e) => { const sala = salas.find(s => s.Nome === e.target.value); const el = document.getElementById('aluguer-sala-id'); if (el) el.value = sala ? sala.id : ''; recalcularValorAluguer() }} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900"><option value="">Selecione uma sala</option>{salas && salas.length > 0 ? salas.map(s => <option key={s.id} value={s.Nome}>{s.Nome}{s.Localizacao ? ` - ${s.Localizacao}` : ''} — h:{parseFloat(s.Preco_Hora || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} / d:{parseFloat(s.Preco_Dia || 0).toLocaleString('pt-PT', { minimumFractionDigits: 2 })} Kz</option>) : <option value="" disabled>Nenhuma sala registada</option>}</select><input id="aluguer-sala-id" name="sala_id" type="hidden" defaultValue={modalData?.sala_id || ''} /></div>
             <div><label className="text-xs sm:text-sm font-medium text-gray-700">Tipo de Cobrança *</label><select id="aluguer-tipo-cobranca" name="Tipo_Cobranca" defaultValue={modalData?.Tipo_Cobranca || 'dia'} onChange={() => recalcularValorAluguer()} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required><option value="hora">Por hora</option><option value="dia">Por dia</option></select></div>
             <div><label id="aluguer-duracao-rotulo" className="text-xs sm:text-sm font-medium text-gray-700">Duração (dias) *</label><input id="aluguer-duracao" type="number" step="0.01" min="0.01" name="Duracao" defaultValue={modalData?.Duracao || 1} onChange={() => recalcularValorAluguer()} className="mt-1 w-full rounded-xl border border-gray-200 transition-colors focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10 outline-none px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-gray-900" required /></div>

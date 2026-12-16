@@ -14,6 +14,11 @@ import {
   Phone,
   Mail,
   BookOpen,
+  Calendar,
+  Users,
+  IdCard,
+  Plus,
+  X,
 } from 'lucide-react'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
@@ -21,16 +26,29 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
 export default function PreInscricaoPage() {
   const [form, setForm] = useState({
     nome: '',
+    data_nascimento: '',
+    genero: '',
+    bi: '',
     whatsapp: '',
     email: '',
-    curso_pretendido: '',
     observacao: '',
   })
+  // Um ou mais cursos que a pessoa pretende fazer.
+  const [cursos, setCursos] = useState([''])
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
 
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
+
+  const atualizarCurso = (i, valor) =>
+    setCursos((prev) => prev.map((c, idx) => (idx === i ? valor : c)))
+  const adicionarCurso = () =>
+    setCursos((prev) => (prev.length >= 5 ? prev : [...prev, '']))
+  const removerCurso = (i) =>
+    setCursos((prev) => (prev.length <= 1 ? prev : prev.filter((_, idx) => idx !== i)))
+  const listaCursos = cursos.map((c) => c.trim()).filter(Boolean)
+  const cursosTexto = listaCursos.join(', ')
 
   const handleSubmit = async (e) => {
     if (e && typeof e.preventDefault === 'function') e.preventDefault()
@@ -40,11 +58,23 @@ export default function PreInscricaoPage() {
       setError('Indique o seu nome completo.')
       return
     }
+    if (!form.data_nascimento) {
+      setError('Indique a sua data de nascimento.')
+      return
+    }
+    if (!form.genero) {
+      setError('Indique o seu género.')
+      return
+    }
+    if (!form.bi.trim()) {
+      setError('Indique o número do BI (NIF).')
+      return
+    }
     if (!form.whatsapp.trim()) {
       setError('Indique o seu número de WhatsApp.')
       return
     }
-    if (!form.curso_pretendido.trim()) {
+    if (listaCursos.length === 0) {
       setError('Escreva o nome do curso que pretende.')
       return
     }
@@ -57,9 +87,12 @@ export default function PreInscricaoPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           nome: form.nome,
+          data_nascimento: form.data_nascimento,
+          genero: form.genero,
+          bi: form.bi,
           whatsapp: form.whatsapp,
           email: form.email,
-          curso_pretendido: form.curso_pretendido,
+          curso_pretendido: cursosTexto,
           observacao: form.observacao,
         }),
       })
@@ -88,7 +121,7 @@ export default function PreInscricaoPage() {
           <p className="text-gray-500 leading-relaxed">
             Obrigado, <strong>{form.nome.trim()}</strong>. A equipa da Academia Kamatambu
             vai entrar em contacto pelo WhatsApp para confirmar a sua inscrição no curso{' '}
-            <strong>{form.curso_pretendido.trim()}</strong>.
+            <strong>{cursosTexto}</strong>.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <Link
@@ -164,6 +197,49 @@ export default function PreInscricaoPage() {
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-700 inline-flex items-center gap-1.5">
+                <Calendar className="size-3.5 text-gray-400" /> Data de nascimento{' '}
+                <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="date"
+                value={form.data_nascimento}
+                onChange={(e) => set('data_nascimento', e.target.value)}
+                className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#4A0E6B] focus:ring-4 focus:ring-[#4A0E6B]/10"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 inline-flex items-center gap-1.5">
+                <Users className="size-3.5 text-gray-400" /> Género{' '}
+                <span className="text-red-500">*</span>
+              </label>
+              <select
+                value={form.genero}
+                onChange={(e) => set('genero', e.target.value)}
+                className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#4A0E6B] focus:ring-4 focus:ring-[#4A0E6B]/10"
+              >
+                <option value="">Selecione</option>
+                <option value="Masculino">Masculino</option>
+                <option value="Feminino">Feminino</option>
+              </select>
+            </div>
+
+            <div className="space-y-2 sm:col-span-2">
+              <label className="text-sm font-medium text-gray-700 inline-flex items-center gap-1.5">
+                <IdCard className="size-3.5 text-gray-400" /> BI / NIF{' '}
+                <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={form.bi}
+                onChange={(e) => set('bi', e.target.value)}
+                placeholder="Ex.: 004123456LA041"
+                className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#4A0E6B] focus:ring-4 focus:ring-[#4A0E6B]/10"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 inline-flex items-center gap-1.5">
                 <Phone className="size-3.5 text-gray-400" /> WhatsApp (+244){' '}
                 <span className="text-red-500">*</span>
               </label>
@@ -204,13 +280,45 @@ export default function PreInscricaoPage() {
               <BookOpen className="size-3.5 text-gray-400" /> Nome do curso{' '}
               <span className="text-red-500">*</span>
             </label>
-            <input
-              type="text"
-              value={form.curso_pretendido}
-              onChange={(e) => set('curso_pretendido', e.target.value)}
-              placeholder="Escreva o nome do curso. Ex.: Eletricidade, Excel, Inglês..."
-              className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#4A0E6B] focus:ring-4 focus:ring-[#4A0E6B]/10"
-            />
+            {cursos.map((c, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={c}
+                  onChange={(e) => atualizarCurso(i, e.target.value)}
+                  placeholder={
+                    i === 0
+                      ? 'Escreva o nome do curso. Ex.: Eletricidade, Excel, Inglês...'
+                      : `Outro curso (${i + 1}º)`
+                  }
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#4A0E6B] focus:ring-4 focus:ring-[#4A0E6B]/10"
+                />
+                {cursos.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removerCurso(i)}
+                    title="Remover curso"
+                    aria-label={`Remover curso ${i + 1}`}
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                  >
+                    <X className="size-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+            {cursos.length < 5 && (
+              <button
+                type="button"
+                onClick={adicionarCurso}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#4A0E6B]/30 bg-[#4A0E6B]/5 px-4 py-2 text-xs font-semibold text-[#4A0E6B] transition-colors hover:bg-[#4A0E6B]/10"
+              >
+                <Plus className="size-4" /> Adicionar outro curso
+              </button>
+            )}
+            <p className="text-xs text-gray-400">
+              Pode indicar mais do que um curso. Clique em “Adicionar outro curso” para
+              acrescentar.
+            </p>
           </div>
 
           <div className="space-y-2">

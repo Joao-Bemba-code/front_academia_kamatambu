@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { Search, Loader2, ClipboardList, Trash2, AlertTriangle, Phone, Users, TrendingUp, X } from 'lucide-react'
+import { separarCursos, CURSOS_CONHECIDOS_PADRAO } from './inqueritos_tab'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
 
@@ -56,23 +57,35 @@ export default function PreinscricoesTab({ userTipo = 'admin' }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [aEliminar, deletingId])
 
+  // Cada curso escrito na pre-inscricao conta de forma independente.
+  const cursosConhecidos = useMemo(() => {
+    const extra = rows.flatMap((r) => separarCursos(r.curso_pretendido, CURSOS_CONHECIDOS_PADRAO))
+    return [...new Set([...CURSOS_CONHECIDOS_PADRAO, ...extra])]
+  }, [rows])
+
   const porCurso = useMemo(() => {
     const mapa = new Map()
     rows.forEach((r) => {
-      const nome = (r.curso_pretendido || '').trim()
-      if (!nome) return
-      const chave = nome.toLowerCase()
-      const item = mapa.get(chave) || { chave, nome, total: 0 }
-      item.total += 1
-      mapa.set(chave, item)
+      const vistos = new Set()
+      separarCursos(r.curso_pretendido, cursosConhecidos).forEach((nome) => {
+        const chave = nome.toLowerCase()
+        if (vistos.has(chave)) return
+        vistos.add(chave)
+        const item = mapa.get(chave) || { chave, nome, total: 0 }
+        item.total += 1
+        mapa.set(chave, item)
+      })
     })
     return [...mapa.values()].sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome))
-  }, [rows])
+  }, [rows, cursosConhecidos])
 
   const filtered = useMemo(() => {
     const t = search.trim().toLowerCase()
     return rows.filter((r) => {
-      if (cursoFilter !== 'todos' && (r.curso_pretendido || '').trim().toLowerCase() !== cursoFilter) return false
+      if (cursoFilter !== 'todos') {
+        const cursos = separarCursos(r.curso_pretendido, cursosConhecidos).map((c) => c.toLowerCase())
+        if (!cursos.includes(cursoFilter)) return false
+      }
       if (!t) return true
       return (
         (r.nome || '').toLowerCase().includes(t) ||
@@ -81,7 +94,7 @@ export default function PreinscricoesTab({ userTipo = 'admin' }) {
         (r.curso_pretendido || '').toLowerCase().includes(t)
       )
     })
-  }, [rows, search, cursoFilter])
+  }, [rows, search, cursoFilter, cursosConhecidos])
 
   const alterarEstado = async (row, estado) => {
     setSavingId(row.id)
@@ -246,6 +259,9 @@ export default function PreinscricoesTab({ userTipo = 'admin' }) {
                   <th className="px-2 py-2 font-medium uppercase tracking-wider text-[#45474c] sm:px-3 lg:px-4">Nome</th>
                   <th className="px-2 py-2 font-medium uppercase tracking-wider text-[#45474c] sm:px-3 lg:px-4">WhatsApp</th>
                   <th className="px-2 py-2 font-medium uppercase tracking-wider text-[#45474c] sm:px-3 lg:px-4">Email</th>
+                  <th className="px-2 py-2 font-medium uppercase tracking-wider text-[#45474c] sm:px-3 lg:px-4">Género</th>
+                  <th className="px-2 py-2 font-medium uppercase tracking-wider text-[#45474c] sm:px-3 lg:px-4">BI / NIF</th>
+                  <th className="px-2 py-2 font-medium uppercase tracking-wider text-[#45474c] sm:px-3 lg:px-4">Nascimento</th>
                   <th className="px-2 py-2 font-medium uppercase tracking-wider text-[#45474c] sm:px-3 lg:px-4">Curso pretendido</th>
                   <th className="px-2 py-2 font-medium uppercase tracking-wider text-[#45474c] sm:px-3 lg:px-4">Observação</th>
                   <th className="px-2 py-2 font-medium uppercase tracking-wider text-[#45474c] sm:px-3 lg:px-4">Estado</th>
@@ -272,6 +288,9 @@ export default function PreinscricoesTab({ userTipo = 'admin' }) {
                       ) : '—'}
                     </td>
                     <td className="px-2 py-2 text-[#45474c] sm:px-3 lg:px-4">{r.email || '—'}</td>
+                    <td className="px-2 py-2 text-[#45474c] sm:px-3 lg:px-4">{r.genero || '—'}</td>
+                    <td className="whitespace-nowrap px-2 py-2 text-[#45474c] sm:px-3 lg:px-4">{r.bi || '—'}</td>
+                    <td className="whitespace-nowrap px-2 py-2 text-[#45474c] sm:px-3 lg:px-4">{r.data_nascimento ? String(r.data_nascimento).substring(0, 10) : '—'}</td>
                     <td className="px-2 py-2 text-[#45474c] sm:px-3 lg:px-4">{r.curso_pretendido}</td>
                     <td className="max-w-[220px] px-2 py-2 text-[#45474c] sm:px-3 lg:px-4">{r.observacao || '—'}</td>
                     <td className="px-2 py-2 sm:px-3 lg:px-4">

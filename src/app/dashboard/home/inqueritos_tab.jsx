@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { Search, Loader2, ClipboardList, Copy, Check, BarChart3, X, Trash2, AlertTriangle, ChevronLeft, ChevronRight, Share2, Users, TrendingUp, Filter, Link2 } from 'lucide-react'
+import { useState, useEffect, useMemo } from 'react'
+import { Search, Loader2, ClipboardList, Copy, Check, X, Trash2, AlertTriangle, ChevronLeft, ChevronRight, Share2, Users, Filter, Link2, PieChart as PieChartIcon } from 'lucide-react'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
 
@@ -14,6 +14,15 @@ const FASE_LABEL = {
   '3_4_ano': '3.º ou 4.º Ano',
   finalista: 'Finalista',
   recem_licenciado: 'Recém-licenciado',
+  '10_classe': '10.ª Classe',
+  '11_classe': '11.ª Classe',
+  '12_classe': '12.ª Classe',
+  '13_classe': '13.ª Classe',
+}
+
+const NIVEL_LABEL = {
+  superior: 'Ensino Superior',
+  medio: 'Ensino Médio',
 }
 
 const AEUPA_LABEL = {
@@ -37,6 +46,178 @@ const HORARIO_LABEL = {
   sabados_cacuaco: 'Sábados (Cacuaco)',
   dias_uteis_poslaboral: 'Dias úteis',
   campus: 'Campus',
+}
+
+// Nomes oficiais dos cursos (usados como reserva se a lista da API falhar).
+// Servem para não partir nomes compostos, como "Frio e Climatização".
+export const CURSOS_CONHECIDOS_PADRAO = [
+  'Automação Industrial',
+  'Decoração e Senário',
+  'Eletricidade de Obras de construção Civil',
+  'Empreededorismo',
+  'Exel',
+  'Fabrico de Sabão',
+  'Frio e Climatização',
+  'Gestão de Recursos humanos',
+  'Higiêne e Segurança no Trabalho',
+  'Informática na Óptica do utilizador',
+  'Inglês',
+  'Operador de Caixa',
+  'REDES DE PC',
+  'Contabilidade e Fiscalidade',
+]
+
+// Chave de comparação: sem acentos, minúscula e sem espaços a mais.
+const normalizarCurso = (v) =>
+  (v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+
+const VARIANTES_ACENTO = { a: 'aáàâãä', e: 'eéèêë', i: 'iíìîï', o: 'oóòôõö', u: 'uúùûü', c: 'cç', n: 'nñ' }
+
+// Regex de um curso que ignora maiúsculas e acentos ("frio e climatizacao" = "Frio e Climatização").
+const regexCurso = (nome) =>
+  new RegExp(
+    [...nome]
+      .map((ch) => {
+        if (/[a-zA-Z]/.test(ch) || ch.toLowerCase() !== ch.toUpperCase()) {
+          const base = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+          const variantes = VARIANTES_ACENTO[base]
+          if (variantes) return `[${variantes}]`
+          return `[${ch.toLowerCase()}${ch.toUpperCase()}]`
+        }
+        if (/[0-9]/.test(ch)) return ch
+        return '\\s+'
+      })
+      .join(''),
+    'gi',
+  )
+
+// Parte o texto livre em cursos independentes.
+// Ex.: "Contabilidade e Fiscalidade, Inglês" -> ["Contabilidade e Fiscalidade", "Inglês"].
+// Ex.: "Automação eletrônica e Power BI + criação de Dashboard" -> ["Automação eletrônica", "Power BI", "criação de Dashboard"].
+export const separarCursos = (texto, conhecidos) => {
+  let t = (texto || '').replace(/\s+/g, ' ').trim()
+  if (!t) return []
+
+  // Protege nomes compostos conhecidos antes de partir o texto.
+  const protegidos = []
+  const compostos = [...new Set(conhecidos || [])]
+    .filter((n) => {
+      const k = normalizarCurso(n)
+      return k.length > 2 && /[,;/+&|]|\se\s|\sand\s/.test(k)
+    })
+    .sort((a, b) => b.length - a.length)
+  compostos.forEach((nome) => {
+    t = t.replace(regexCurso(nome), () => {
+      const marca = `\u0001${protegidos.length}\u0001`
+      protegidos.push(nome)
+      return marca
+    })
+  })
+
+  return t
+    .split(/\s*(?:[,;/+&|\r\n]|\se\s|\sand\s)\s*/i)
+    .map((p) =>
+      p
+        .replace(/\u0001(\d+)\u0001/g, (_, i) => protegidos[Number(i)] || '')
+        .replace(/\s+/g, ' ')
+        .replace(/^[\s.\-_•*]+|[\s.\-_•*]+$/g, '')
+        .trim(),
+    )
+    .filter(Boolean)
+}
+
+// Mesma paleta e geometria do gráfico "Inscrições por Curso" do dashboard principal.
+const CORES_GRAFICO = ['#006c49', '#1e293b', '#6b7280', '#9ca3af', '#d1d5db']
+const RAIO_DONUT = 60
+const CIRCUNFERENCIA_DONUT = 2 * Math.PI * RAIO_DONUT
+
+// Donut idêntico ao do dashboard principal. A legenda continua a filtrar a tabela.
+function PizzaCursos({ cursos, total, ativo, onSelect }) {
+  const fatias = useMemo(() => {
+    const principais = cursos.slice(0, 6)
+    const resto = cursos.slice(6).reduce((soma, c) => soma + c.total, 0)
+    if (resto > 0) principais.push({ chave: '__outros', nome: 'Outros cursos', total: resto })
+    if (principais.length === 0) return []
+
+    const base = principais.map((c, i) => ({
+      ...c,
+      cor: CORES_GRAFICO[i % CORES_GRAFICO.length],
+      pct: total > 0 ? c.total / total : 1 / principais.length,
+    }))
+
+    const montado = base.reduce(
+      (acc, c) => ({
+        offset: acc.offset + c.pct,
+        lista: [
+          ...acc.lista,
+          {
+            ...c,
+            dashLen: c.pct * CIRCUNFERENCIA_DONUT,
+            targetOffset: -acc.offset * CIRCUNFERENCIA_DONUT,
+          },
+        ],
+      }),
+      { offset: 0, lista: [] },
+    )
+
+    return montado.lista
+  }, [cursos, total])
+
+  if (fatias.length === 0) return null
+
+  return (
+    <div>
+      <div className="mb-4 flex justify-center">
+        <svg width="160" height="160" viewBox="0 0 160 160" role="img" aria-label="Gráfico de cursos mais pedidos">
+          {fatias.map((f, i) => (
+            <circle
+              key={f.chave}
+              cx="80"
+              cy="80"
+              r={RAIO_DONUT}
+              fill="none"
+              stroke={f.cor}
+              strokeWidth="20"
+              strokeDasharray={`${f.dashLen} ${CIRCUNFERENCIA_DONUT - f.dashLen}`}
+              strokeDashoffset={CIRCUNFERENCIA_DONUT}
+              className="animate-donut"
+              style={{
+                '--circumference': CIRCUNFERENCIA_DONUT,
+                '--target-offset': f.targetOffset,
+                animationDelay: `${i * 0.15}s`,
+                cursor: f.chave === '__outros' ? 'default' : 'pointer',
+              }}
+              onClick={() => f.chave !== '__outros' && onSelect(ativo === f.chave ? 'todos' : f.chave)}
+            >
+              <title>{`${f.nome}: ${f.total} resposta(s)`}</title>
+            </circle>
+          ))}
+          <text x="80" y="76" textAnchor="middle" className="fill-gray-900" style={{ fontSize: '22px', fontWeight: 700 }}>{total}</text>
+          <text x="80" y="94" textAnchor="middle" className="fill-gray-400" style={{ fontSize: '11px' }}>total</text>
+        </svg>
+      </div>
+
+      <div className="space-y-2">
+        {fatias.map((f) => (
+          <button
+            key={f.chave}
+            type="button"
+            disabled={f.chave === '__outros'}
+            onClick={() => onSelect(ativo === f.chave ? 'todos' : f.chave)}
+            className={`flex w-full items-center justify-between text-left text-sm ${
+              ativo === f.chave ? 'font-semibold' : ''
+            } ${f.chave === '__outros' ? 'cursor-default' : 'hover:opacity-70'}`}
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: f.cor }} />
+              <span className="truncate text-gray-600">{f.nome}</span>
+            </span>
+            <span className="ml-2 shrink-0 font-semibold text-gray-900">{f.total}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 // Le a resposta mesmo quando o servidor nao devolve JSON (ex.: rota antiga).
@@ -66,6 +247,19 @@ export default function InqueritosTab() {
   const [creatingLink, setCreatingLink] = useState(false)
   const [copiedLink, setCopiedLink] = useState(null)
   const [origem] = useState(() => (typeof window === 'undefined' ? '' : window.location.origin))
+  const [cursosConhecidos, setCursosConhecidos] = useState(CURSOS_CONHECIDOS_PADRAO)
+
+  // Junta os cursos oficiais da API aos nomes de reserva.
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/preinscricoes/cursos`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.data)) {
+          setCursosConhecidos([...data.data, ...CURSOS_CONHECIDOS_PADRAO])
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     const token = localStorage.getItem('token')
@@ -162,8 +356,6 @@ export default function InqueritosTab() {
     }
   }
 
-  const cursoNome = (v) => (v || '').trim().replace(/\s+/g, ' ')
-
   // Base para os indicadores: aplica só os filtros de área e de interesse.
   const baseFiltrada = rows.filter((r) => {
     if (areaFilter !== 'todas' && r.area_preferida !== areaFilter) return false
@@ -171,22 +363,33 @@ export default function InqueritosTab() {
     return true
   })
 
-  // Conta os cursos pretendidos, juntando nomes iguais escritos de outra forma.
+  // Conta cada curso indicado, mesmo quando a resposta junta vários
+  // (ex.: "Contabilidade e Fiscalidade, Inglês" conta Inglês e Contabilidade e Fiscalidade).
   const mapaCursos = new Map()
+  let respostasComCurso = 0
   baseFiltrada.forEach((r) => {
-    const nome = cursoNome(r.curso_pretendido)
-    if (!nome) return
-    const chave = nome.toLowerCase()
-    const item = mapaCursos.get(chave) || { chave, nome, total: 0 }
-    item.total += 1
-    mapaCursos.set(chave, item)
+    const partes = separarCursos(r.curso_pretendido, cursosConhecidos)
+    if (partes.length === 0) return
+    respostasComCurso += 1
+    const vistas = new Set()
+    partes.forEach((nome) => {
+      const chave = normalizarCurso(nome)
+      if (!chave || vistas.has(chave)) return
+      vistas.add(chave)
+      const item = mapaCursos.get(chave) || { chave, nome, total: 0 }
+      item.total += 1
+      mapaCursos.set(chave, item)
+    })
   })
   const cursos = [...mapaCursos.values()].sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome))
-  const totalComCurso = cursos.reduce((s, c) => s + c.total, 0)
-  const maxCurso = cursos.length ? cursos[0].total : 0
+  const totalMencoes = cursos.reduce((s, c) => s + c.total, 0)
 
   const filtered = baseFiltrada.filter((r) => {
-    if (cursoFilter !== 'todos' && cursoNome(r.curso_pretendido).toLowerCase() !== cursoFilter) return false
+    if (
+      cursoFilter !== 'todos' &&
+      !separarCursos(r.curso_pretendido, cursosConhecidos).some((n) => normalizarCurso(n) === cursoFilter)
+    )
+      return false
     if (!search.trim()) return true
     const t = search.toLowerCase()
     return (
@@ -219,10 +422,12 @@ export default function InqueritosTab() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-gradient-to-r from-[#006c49] to-[#00a06d] p-4 text-white shadow-sm sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#006c49] via-[#008a5c] to-[#00a06d] p-5 text-white shadow-lg shadow-[#006c49]/30 sm:p-6">
+        <div className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-white/10 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-16 -left-10 size-52 rounded-full bg-black/10 blur-3xl" />
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-gray-100 bg-white shadow-card/15">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-3xl border border-gray-100 bg-white shadow-card/15">
               <ClipboardList className="size-5" />
             </div>
             <div>
@@ -232,7 +437,7 @@ export default function InqueritosTab() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-2xl border border-gray-100 bg-white shadow-card/15 px-3 py-2">
+          <div className="flex items-center gap-2 rounded-3xl border border-gray-100 bg-white shadow-card/15 px-3 py-2">
             <Users className="size-4" />
             <span className="text-xs sm:text-sm">Respostas</span>
             <span className="text-lg font-bold leading-none sm:text-xl">{rows.length}</span>
@@ -240,7 +445,8 @@ export default function InqueritosTab() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#eceef0] bg-white p-3 shadow-sm sm:p-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="rounded-3xl border border-[#eceef0] bg-white p-3 shadow-md sm:p-4 lg:col-span-2">
         <div className="flex items-start gap-2.5">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#006c49]/10">
             <Share2 className="size-4 text-[#006c49]" />
@@ -265,7 +471,7 @@ export default function InqueritosTab() {
             type="button"
             onClick={criarLink}
             disabled={creatingLink}
-            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#006c49] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#005a3d] disabled:opacity-60 sm:text-sm"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#006c49] px-4 py-2 text-xs font-semibold text-white shadow-md transition hover:bg-[#005a3d] disabled:opacity-60 sm:text-sm"
           >
             {creatingLink ? <Loader2 className="size-3.5 animate-spin" /> : <Link2 className="size-3.5" />}
             {creatingLink ? 'A criar...' : 'Criar link'}
@@ -281,7 +487,7 @@ export default function InqueritosTab() {
             {links.map((l) => (
               <li
                 key={l.uuid}
-                className="rounded-xl border border-[#eceef0] bg-white p-3 transition hover:border-[#006c49]/40 hover:shadow-sm"
+                className="rounded-xl border border-[#eceef0] bg-white p-3 transition hover:border-[#006c49]/40 hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="min-w-0 truncate text-xs font-semibold text-[#091426] sm:text-sm">
@@ -315,103 +521,46 @@ export default function InqueritosTab() {
         )}
       </div>
 
-      <div className="rounded-2xl border border-[#eceef0] bg-white p-3 shadow-sm sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-start gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#006c49]/10">
-              <BarChart3 className="size-4 text-[#006c49]" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-[#091426]">Cursos com maior aderência</h3>
-              <p className="mt-0.5 text-[10px] text-[#45474c] sm:text-xs">
-                {totalComCurso} de {baseFiltrada.length} respostas indicaram um curso
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-[#eceef0] bg-[#f7f9fb] p-3">
-            <p className="inline-flex items-center gap-1 text-[9px] uppercase tracking-wider text-[#45474c] sm:text-[10px]">
-              <ClipboardList className="size-3" /> Respostas
-            </p>
-            <p className="mt-0.5 text-xl font-bold text-[#091426] sm:text-2xl">{baseFiltrada.length}</p>
-          </div>
-          <div className="rounded-xl border border-[#eceef0] bg-[#f7f9fb] p-3">
-            <p className="inline-flex items-center gap-1 text-[9px] uppercase tracking-wider text-[#45474c] sm:text-[10px]">
-              <Check className="size-3" /> Com curso
-            </p>
-            <p className="mt-0.5 text-xl font-bold text-[#091426] sm:text-2xl">
-              {totalComCurso}
-              <span className="ml-1 text-[10px] font-medium text-[#45474c] sm:text-xs">
-                ({baseFiltrada.length ? Math.round((totalComCurso * 100) / baseFiltrada.length) : 0}%)
-              </span>
-            </p>
-          </div>
-          <div className="rounded-xl border border-[#eceef0] bg-[#f7f9fb] p-3">
-            <p className="inline-flex items-center gap-1 text-[9px] uppercase tracking-wider text-[#45474c] sm:text-[10px]">
-              <TrendingUp className="size-3" /> Cursos diferentes
-            </p>
-            <p className="mt-0.5 text-xl font-bold text-[#091426] sm:text-2xl">{cursos.length}</p>
-          </div>
-          <div className="rounded-xl border border-[#006c49]/25 bg-[#006c49]/10 p-3">
-            <p className="text-[9px] uppercase tracking-wider text-[#006c49] sm:text-[10px]">Mais pedido</p>
-            <p className="mt-0.5 truncate text-xs font-bold text-[#091426] sm:text-sm">
-              {cursos.length ? cursos[0].nome : '—'}
-            </p>
-            <p className="text-[10px] text-[#45474c]">
-              {cursos.length ? `${cursos[0].total} resposta(s)` : 'Sem dados'}
-            </p>
-          </div>
-        </div>
+      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md lg:col-span-1">
+        <h4 className="text-base font-bold text-gray-900">Cursos mais pedidos</h4>
+        <p className="mb-4 text-sm text-gray-500">
+          Distribuição das preferências · {respostasComCurso} de {baseFiltrada.length} respostas indicaram um curso
+        </p>
 
         {cursos.length === 0 ? (
-          <p className="mt-3 text-xs text-[#45474c]">
-            Ainda ninguém indicou o curso pretendido. Os números aparecem aqui depois das respostas.
-          </p>
+          <div className="flex flex-col items-center gap-2 py-8 text-center">
+            <div className="flex size-12 items-center justify-center rounded-full bg-gray-100">
+              <PieChartIcon className="size-6 text-gray-400" />
+            </div>
+            <p className="text-sm font-semibold text-gray-900">Ainda sem dados de cursos</p>
+            <p className="max-w-sm text-xs text-gray-500">
+              O gráfico aparece assim que alguém indicar o curso pretendido no inquérito.
+            </p>
+          </div>
         ) : (
-          <ol className="mt-3 space-y-2">
-            {cursos.map((c, i) => {
-              const ativo = cursoFilter === c.chave
-              const pct = totalComCurso ? Math.round((c.total * 100) / totalComCurso) : 0
-              const nivel = pct >= 50 ? 'Muito pedido' : pct >= 25 ? 'Pedido' : 'Pouco pedido'
-              return (
-                <li key={c.chave}>
-                  <button
-                    type="button"
-                    onClick={() => setCursoFilter(ativo ? 'todos' : c.chave)}
-                    className={`w-full rounded-lg border px-2.5 py-2 text-left transition ${ativo ? 'border-[#006c49] bg-[#006c49]/10' : 'border-[#eceef0] hover:bg-[#f7f9fb]'}`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className={`inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${i === 0 ? 'bg-[#006c49] text-white' : 'bg-[#eceef0] text-[#45474c]'}`}>
-                        {i + 1}
-                      </span>
-                      <span className="truncate text-xs sm:text-sm font-semibold text-[#091426]">{c.nome}</span>
-                      <span className="ml-auto shrink-0 rounded-full bg-[#eceef0] px-2 py-0.5 text-[10px] font-medium text-[#45474c]">
-                        {c.total} {c.total === 1 ? 'resposta' : 'respostas'}
-                      </span>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${i === 0 ? 'bg-[#006c49] text-white' : 'bg-[#006c49]/10 text-[#006c49]'}`}>
-                        {pct}%
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <div className="h-2 flex-1 rounded-full bg-[#eceef0] overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${i === 0 ? 'bg-[#006c49]' : 'bg-[#006c49]/50'}`}
-                          style={{ width: `${maxCurso ? (c.total * 100) / maxCurso : 0}%` }}
-                        />
-                      </div>
-                      <span className="w-24 shrink-0 text-right text-[10px] text-[#45474c]">{nivel}</span>
-                    </div>
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
+          <>
+            <PizzaCursos
+              cursos={cursos}
+              total={totalMencoes}
+              ativo={cursoFilter}
+              onSelect={(chave) => { setCursoFilter(chave); setPagina(1) }}
+            />
+
+            {cursoFilter !== 'todos' && (
+              <button
+                type="button"
+                onClick={() => { setCursoFilter('todos'); setPagina(1) }}
+                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#006c49] hover:underline"
+              >
+                <X className="size-3" /> Limpar filtro de curso
+              </button>
+            )}
+          </>
         )}
+      </section>
       </div>
 
-      <div className="rounded-2xl border border-[#eceef0] bg-white p-3 shadow-sm sm:p-4">
+      <div className="rounded-3xl border border-[#eceef0] bg-white p-3 shadow-md sm:p-4">
       <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#091426]">
         <Filter className="size-3.5 text-[#006c49]" /> Filtros
       </div>
@@ -475,17 +624,17 @@ export default function InqueritosTab() {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-[#eceef0] bg-white p-10 text-center">
+        <div className="rounded-3xl border border-[#eceef0] bg-white p-10 text-center">
           <Loader2 className="size-6 animate-spin mx-auto text-[#006c49]" />
           <p className="mt-2 text-xs text-[#45474c]">A carregar respostas...</p>
         </div>
       ) : error ? (
-        <div className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="flex items-start gap-2 rounded-3xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-500" />
           <span>{error}</span>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#c5c6cd] bg-white p-10 text-center">
+        <div className="rounded-3xl border border-dashed border-[#c5c6cd] bg-white p-10 text-center">
           <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-[#f7f9fb]">
             <ClipboardList className="size-6 text-[#45474c]" />
           </div>
@@ -497,13 +646,14 @@ export default function InqueritosTab() {
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#eceef0] bg-white shadow-sm">
+        <div className="overflow-hidden rounded-3xl border border-[#eceef0] bg-white shadow-md">
           <div className="max-h-[70vh] overflow-auto">
             <table className="w-full text-left text-[10px] sm:text-xs lg:text-sm">
               <thead className="sticky top-0 z-10 bg-[#f7f9fb] shadow-[0_1px_0_0_#eceef0]">
                 <tr>
                   <th className="px-2 sm:px-3 lg:px-4 py-2 text-[9px] sm:text-[10px] font-medium uppercase tracking-wider text-[#45474c]">Data</th>
                   <th className="px-2 sm:px-3 lg:px-4 py-2 text-[9px] sm:text-[10px] font-medium uppercase tracking-wider text-[#45474c]">Estudante</th>
+                  <th className="px-2 sm:px-3 lg:px-4 py-2 text-[9px] sm:text-[10px] font-medium uppercase tracking-wider text-[#45474c]">Nível</th>
                   <th className="px-2 sm:px-3 lg:px-4 py-2 text-[9px] sm:text-[10px] font-medium uppercase tracking-wider text-[#45474c]">Instituição</th>
                   <th className="px-2 sm:px-3 lg:px-4 py-2 text-[9px] sm:text-[10px] font-medium uppercase tracking-wider text-[#45474c]">Fase</th>
                   <th className="px-2 sm:px-3 lg:px-4 py-2 text-[9px] sm:text-[10px] font-medium uppercase tracking-wider text-[#45474c]">AEUPA-IB</th>
@@ -531,6 +681,7 @@ export default function InqueritosTab() {
                         <span className="font-medium text-[#091426]">{r.nome || 'Sem nome'}</span>
                       </div>
                     </td>
+                    <td className="px-2 sm:px-3 lg:px-4 py-2 text-[#45474c]">{NIVEL_LABEL[r.nivel_academico] || '—'}</td>
                     <td className="px-2 sm:px-3 lg:px-4 py-2 text-[#45474c]">{r.instituicao_ensino}</td>
                     <td className="px-2 sm:px-3 lg:px-4 py-2">
                       <span className="rounded-full bg-[#eceef0] px-2 py-0.5 text-[10px] font-medium text-[#45474c] whitespace-nowrap">
@@ -658,7 +809,7 @@ export default function InqueritosTab() {
           onClick={() => { if (!deletingId) setAEliminar(null) }}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-gray-100 bg-white shadow-card p-5 shadow-2xl"
+            className="w-full max-w-sm rounded-3xl border border-gray-100 bg-white shadow-card p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-red-50">
