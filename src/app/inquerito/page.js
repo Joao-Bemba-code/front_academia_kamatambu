@@ -217,6 +217,7 @@ export default function InqueritoPage() {
   // O inquérito só abre com um link de partilha válido (?ref=UUID).
   const [linkUuid, setLinkUuid] = useState('')
   const [linkEstado, setLinkEstado] = useState('a_verificar')
+  const [acessoEnviado, setAcessoEnviado] = useState(false)
 
   useEffect(() => {
     const ref = new URLSearchParams(window.location.search).get('ref')
@@ -261,6 +262,30 @@ export default function InqueritoPage() {
       vivo = false
     }
   }, [])
+
+  // Conta a pessoa que abriu o link (uma vez por aparelho e por link).
+  useEffect(() => {
+    if (linkEstado !== 'valido' || !linkUuid || acessoEnviado) return
+    setAcessoEnviado(true)
+    let dispositivo = ''
+    try {
+      dispositivo = localStorage.getItem('kamatambu_dispositivo') || ''
+      if (!dispositivo) {
+        dispositivo =
+          typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : String(Date.now()) + '-' + Math.random().toString(36).slice(2)
+        localStorage.setItem('kamatambu_dispositivo', dispositivo)
+      }
+    } catch (e) {
+      dispositivo = 'sessao-' + String(Date.now()) + '-' + Math.random().toString(36).slice(2)
+    }
+    fetch(`${API_BASE_URL}/inquerito/acesso`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ link_uuid: linkUuid, dispositivo }),
+    }).catch(() => {})
+  }, [linkEstado, linkUuid, acessoEnviado])
 
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
 
@@ -313,6 +338,9 @@ export default function InqueritoPage() {
       if (!form.interesse_curso_longo) return 'Indique o interesse num curso profissional longo.'
       if (!form.horario_local) return 'Selecione o melhor horário/local.'
     }
+    if (s === 4) {
+      if (!form.nome.trim()) return 'Indique o seu nome.'
+    }
     return ''
   }
 
@@ -334,10 +362,10 @@ export default function InqueritoPage() {
   const handleSubmit = async (e) => {
     if (e && typeof e.preventDefault === 'function') e.preventDefault()
     if (isLoading) return
-    const err = validateStep(3)
+    const err = validateStep(3) || validateStep(4)
     if (err) {
       setError(err)
-      setStep(3)
+      setStep(validateStep(3) ? 3 : 4)
       return
     }
     setError('')
@@ -790,7 +818,7 @@ export default function InqueritoPage() {
             <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-5">
               <div className="flex items-center gap-2 mb-1">
                 <Users className="size-5 text-[#006c49]" />
-                <h2 className="text-base sm:text-lg font-bold text-gray-900">Contacto (opcional)</h2>
+                <h2 className="text-base sm:text-lg font-bold text-gray-900">Contacto</h2>
               </div>
               <p className="text-xs text-gray-500 -mt-3">
                 Para podermos entrar em contacto e enviar informações sobre as turmas.
@@ -799,7 +827,7 @@ export default function InqueritoPage() {
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
-                    <Users className="size-3.5 text-gray-400" /> Nome Completo
+                    <Users className="size-3.5 text-gray-400" /> Nome Completo <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"

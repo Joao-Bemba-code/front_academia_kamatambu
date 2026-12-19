@@ -4304,7 +4304,19 @@ function UsuariosTab() {
   const [permUser, setPermUser] = useState(null)
   const [permSelecionadas, setPermSelecionadas] = useState([])
   const [savingPerm, setSavingPerm] = useState(false)
+  const [deleteUser, setDeleteUser] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
+
+  const meuId = (() => {
+    try {
+      const token = localStorage.getItem('token')
+      if (!token) return null
+      return JSON.parse(atob(token.split('.')[1])).id
+    } catch {
+      return null
+    }
+  })()
 
   const loadUsers = async () => {
     setLoading(true)
@@ -4381,6 +4393,26 @@ function UsuariosTab() {
     setSavingPerm(false)
   }
 
+  const eliminarUtilizador = async () => {
+    if (!deleteUser) return
+    setDeleting(true)
+    try {
+      const token = localStorage.getItem('token')
+      const res = await fetch(`${API_BASE_URL}/auth/users/${deleteUser.id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) throw new Error(data.message || 'Erro ao eliminar utilizador')
+      setUsers(prev => prev.filter(u => u.id !== deleteUser.id))
+      setDeleteUser(null)
+    } catch (e) {
+      console.error(e)
+      alert(e.message || 'Erro ao eliminar utilizador')
+    }
+    setDeleting(false)
+  }
+
   const tipoLabel = { admin: 'Administrador', pedagogico: 'Pedagógico', tesouraria: 'Tesouraria', recursos_humanos: 'Recursos Humanos', formador: 'Formador', pendente: 'Pendente' }
   const tipoColor = { admin: 'bg-purple-100 text-purple-800', pedagogico: 'bg-blue-100 text-blue-800', tesouraria: 'bg-orange-100 text-orange-800', recursos_humanos: 'bg-teal-100 text-teal-800', formador: 'bg-amber-100 text-amber-800', pendente: 'bg-yellow-100 text-yellow-800' }
 
@@ -4401,11 +4433,12 @@ function UsuariosTab() {
                 <th className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3 text-[8px] sm:text-[10px] lg:text-[11px] font-medium uppercase tracking-wider text-[#45474c]">Tipo</th>
                 <th className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3 text-[8px] sm:text-[10px] lg:text-[11px] font-medium uppercase tracking-wider text-[#45474c]">Admin</th>
                 <th className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3 text-[8px] sm:text-[10px] lg:text-[11px] font-medium uppercase tracking-wider text-[#45474c]">Módulos</th>
+                <th className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3 text-[8px] sm:text-[10px] lg:text-[11px] font-medium uppercase tracking-wider text-[#45474c]">Ações</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#c5c6cd]/50">
               {loading ? (
-                <tr><td colSpan="5" className="px-6 py-8 text-center"><Loader2 className="size-5 animate-spin mx-auto" /></td></tr>
+                <tr><td colSpan="6" className="px-6 py-8 text-center"><Loader2 className="size-5 animate-spin mx-auto" /></td></tr>
               ) : users.map(user => {
                 const ehAdmin = user.eAdmin || user.tipo === 'admin'
                 const proprias = parsePermissoesUser(user.permissoes)
@@ -4450,12 +4483,62 @@ function UsuariosTab() {
                       </button>
                     )}
                   </td>
+                  <td className="px-2 sm:px-3 lg:px-6 py-1.5 sm:py-2 lg:py-3">
+                    <button
+                      type="button"
+                      onClick={() => setDeleteUser(user)}
+                      disabled={saving === user.id || user.id === meuId}
+                      title={user.id === meuId ? 'Não pode eliminar a sua conta' : 'Eliminar utilizador'}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#ffdad6] px-2.5 py-1 text-xs font-semibold text-[#ba1a1a] transition-colors hover:bg-[#ffdad6] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Trash2 className="size-3.5" />
+                      Eliminar
+                    </button>
+                  </td>
                 </tr>
               )})}
             </tbody>
           </table>
         </div>
       </div>
+
+      {deleteUser && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4" onClick={() => !deleting && setDeleteUser(null)}>
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <Trash2 className="size-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-[#091426]">Eliminar utilizador</h3>
+                <p className="mt-1 text-xs text-[#45474c]">
+                  Tem a certeza que quer eliminar <span className="font-semibold text-[#091426]">{deleteUser.Nome}</span>?
+                  Esta ação não pode ser desfeita.
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end gap-2 border-t border-gray-100 pt-4">
+              <button
+                type="button"
+                onClick={() => setDeleteUser(null)}
+                disabled={deleting}
+                className="rounded-full border border-gray-200 px-4 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={eliminarUtilizador}
+                disabled={deleting}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#ba1a1a] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#ba1a1a]/90 disabled:opacity-50"
+              >
+                {deleting && <Loader2 className="size-3.5 animate-spin" />}
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {permUser && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4" onClick={() => !savingPerm && setPermUser(null)}>

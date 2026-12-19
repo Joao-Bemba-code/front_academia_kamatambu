@@ -333,6 +333,7 @@ export default function InqueritosTab() {
   }
 
   const nomesDosLinks = new Map(links.map((l) => [l.uuid, l.nome || 'Link de partilha']))
+  const totalAcessos = links.reduce((soma, l) => soma + (Number(l.acessos) || 0), 0)
 
   const eliminar = async () => {
     const row = aEliminar
@@ -437,10 +438,17 @@ export default function InqueritosTab() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-3xl border border-gray-100 bg-white shadow-card/15 px-3 py-2">
-            <Users className="size-4" />
-            <span className="text-xs sm:text-sm">Respostas</span>
-            <span className="text-lg font-bold leading-none sm:text-xl">{rows.length}</span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 rounded-3xl border border-gray-100 bg-white shadow-card/15 px-3 py-2">
+              <Users className="size-4" />
+              <span className="text-xs sm:text-sm">Acessos</span>
+              <span className="text-lg font-bold leading-none sm:text-xl">{totalAcessos}</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-3xl border border-gray-100 bg-white shadow-card/15 px-3 py-2">
+              <Users className="size-4" />
+              <span className="text-xs sm:text-sm">Respostas</span>
+              <span className="text-lg font-bold leading-none sm:text-xl">{rows.length}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -454,7 +462,7 @@ export default function InqueritosTab() {
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-[#091426]">Links de partilha</h3>
             <p className="mt-0.5 text-[10px] text-[#45474c] sm:text-xs">
-              Cada link tem um UUID próprio. Copia e envia. As respostas ficam ligadas ao link por onde entraram.
+              Cada link tem um UUID próprio. Copia e envia. Mostra as pessoas que abriram o link e as respostas recebidas.
             </p>
           </div>
         </div>
@@ -493,8 +501,13 @@ export default function InqueritosTab() {
                   <p className="min-w-0 truncate text-xs font-semibold text-[#091426] sm:text-sm">
                     {l.nome || 'Link de partilha'}
                   </p>
-                  <span className="shrink-0 rounded-full bg-[#006c49]/10 px-2 py-0.5 text-[10px] font-semibold text-[#006c49]">
-                    {l.total || 0} {l.total === 1 ? 'resposta' : 'respostas'}
+                  <span className="flex shrink-0 items-center gap-1">
+                    <span className="rounded-full bg-[#006c49]/10 px-2 py-0.5 text-[10px] font-semibold text-[#006c49]">
+                      {l.acessos || 0} {l.acessos === 1 ? 'pessoa' : 'pessoas'}
+                    </span>
+                    <span className="rounded-full bg-[#006c49]/10 px-2 py-0.5 text-[10px] font-semibold text-[#006c49]">
+                      {l.total || 0} {l.total === 1 ? 'resposta' : 'respostas'}
+                    </span>
                   </span>
                 </div>
                 <p
