@@ -91,6 +91,322 @@ function formatarMesReferencia(ref) {
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
+// ========== EXPORTAÇÃO PARA EXCEL (TESOURARIA) ==========
+function excelEsc(v) {
+  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+function excelCell(v) {
+  if (typeof v === 'number' && isFinite(v)) return `<Cell><Data ss:Type="Number">${v}</Data></Cell>`
+  return `<Cell><Data ss:Type="String">${excelEsc(v)}</Data></Cell>`
+}
+function excelSheet(name, header, rows) {
+  const head = `<Row ss:StyleID="cab">${header.map(h => excelCell(h)).join('')}</Row>`
+  const body = rows.map(r => `<Row>${r.map(c => excelCell(c)).join('')}</Row>`).join('')
+  return `<Worksheet ss:Name="${excelEsc(name)}"><Table>${head}${body}</Table></Worksheet>`
+}
+function exportarTesourariaExcel({ pagamentos, saidas, dividas, alugueres, salas, stats }) {
+  const num = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0 }
+  const data = (v) => (v ? String(v).slice(0, 10) : '')
+  const P = pagamentos || []
+  const S = saidas || []
+  const D = dividas || []
+  const A = alugueres || []
+  const L = salas || []
+  const recebido = P.filter(p => p.status === 'pago' || p.status === 'parcial').reduce((s, p) => s + num(p.valor), 0)
+  const saidasPagas = S.filter(s => s.status === 'pago').reduce((s, s2) => s + num(s2.valor), 0)
+  const totalDivida = D.reduce((s, d) => s + num(d.total_divida), 0)
+  const alugueresPagos = A.filter(a => a.Status === 'pago').reduce((s, a) => s + num(a.Valor), 0)
+  const alugueresPendentes = A.filter(a => a.Status === 'pendente' || a.Status === 'parcial').reduce((s, a) => s + num(a.Valor), 0)
+
+  const resumo = excelSheet('Resumo', ['Indicador', 'Valor'], [
+    ['Recebido (pago + parcial)', recebido],
+    ['Recebido em dinheiro', num(stats?.totalDinheiro)],
+    ['Saídas pagas', saidasPagas],
+    ['Saldo em caixa', recebido - saidasPagas],
+    ['Total em dívida', totalDivida],
+    ['Formandos em dívida', D.length],
+    ['Alugueres pagos', alugueresPagos],
+    ['Alugueres pendentes', alugueresPendentes],
+    ['Gerado em', new Date().toLocaleString('pt-PT')],
+  ])
+
+  const pagamentosSheet = excelSheet('Pagamentos',
+    ['ID', 'Data Pagamento', 'Vencimento', 'Formando', 'Curso', 'Turma', 'Tipo', 'Forma', 'Valor (Kz)', 'Status', 'Mês Ref.', 'Observação'],
+    P.map(p => [p.id, data(p.data_pagamento), data(p.data_vencimento), p.aluno || '', p.curso || '', p.turma || '', p.tipo || '', p.forma_pagamento || '', num(p.valor), p.status || '', p.mes_referencia || '', p.observacao || '']))
+
+  const saidasSheet = excelSheet('Saídas',
+    ['ID', 'Data Saída', 'Descrição', 'Tipo', 'Forma', 'Valor (Kz)', 'Status', 'Observação'],
+    S.map(s => [s.id, data(s.data_saida), s.descricao || '', s.tipo || '', s.forma_pagamento || '', num(s.valor), s.status || '', s.observacao || '']))
+
+  const dividasSheet = excelSheet('Dívidas',
+    ['ID', 'Formando', 'Curso', 'Turma', 'Telefone', 'Meses em Dívida', 'Total em Dívida (Kz)'],
+    D.map(d => [d.id, d.aluno || '', d.curso || '', d.turma || '', d.telefone || '', num(d.total_meses_devidos), num(d.total_divida)]))
+
+  const mesesDivida = []
+  D.forEach(d => (d.meses || []).forEach(m => mesesDivida.push([d.aluno || '', d.curso || '', m.label || m.ref_mes || '', data(m.data_vencimento), num(m.valor), num(m.acrescimo)])))
+  const mesesSheet = excelSheet('Dívidas por Mês',
+    ['Formando', 'Curso', 'Mês', 'Vencimento', 'Valor (Kz)', 'Acréscimo (Kz)'], mesesDivida)
+
+  const alugueresSheet = excelSheet('Alugueres',
+    ['ID', 'Sala', 'Cliente', 'Telefone', 'Data Início', 'Data Fim', 'Cobrança', 'Duração', 'Valor (Kz)', 'Status', 'Forma', 'Observação'],
+    A.map(a => [a.id, a.Sala || '', a.Cliente || '', a.Telefone || '', data(a.Data_Inicio), data(a.Data_Fim), a.Tipo_Cobranca || '', num(a.Duracao), num(a.Valor), a.Status || '', a.Forma_Pagamento || '', a.Observacao || '']))
+
+  const salasSheet = excelSheet('Salas',
+    ['ID', 'Sala', 'Capacidade', 'Localização', 'Preço/Hora (Kz)', 'Preço/Dia (Kz)', 'Status'],
+    L.map(s => [s.id, s.Nome || '', num(s.Capacidade), s.Localizacao || '', num(s.Preco_Hora), num(s.Preco_Dia), s.Status || '']))
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Styles><Style ss:ID="cab"><Font ss:Bold="1"/><Interior ss:Color="#D9EAD3" ss:Pattern="Solid"/></Style></Styles>
+${resumo}${pagamentosSheet}${saidasSheet}${dividasSheet}${mesesSheet}${alugueresSheet}${salasSheet}
+</Workbook>`
+  const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `Tesouraria_${new Date().toISOString().slice(0, 10)}.xls`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+// ========== EXPORTAÇÃO PARA EXCEL (TESOURARIA) — V2 com estilos, totais e período ==========
+function excelDataV2(periodo, dataStr) {
+  const d = dataStr ? String(dataStr).slice(0, 10) : ''
+  if (!d) return false
+  if (periodo === 'all') return true
+  const mes = d.slice(0, 7)
+  if (periodo === '6m') {
+    const atual = new Date()
+    const ym = atual.getFullYear() * 12 + atual.getMonth()
+    const p = d.split('-'); if (p.length !== 3) return false
+    const fim = parseInt(p[0]) * 12 + (parseInt(p[1]) - 1)
+    const diff = ym - fim
+    return diff >= 0 && diff < 6
+  }
+  return mes === periodo
+}
+function exportarTesourariaExcelV2({ pagamentos, saidas, dividas, alugueres, salas, periodo }) {
+  const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const num = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0 }
+  const cStr = (v, style) => `<Cell${style ? ` ss:StyleID="${style}"` : ''}><Data ss:Type="String">${esc(v)}</Data></Cell>`
+  const cNum = (v, style) => `<Cell${style ? ` ss:StyleID="${style}"` : ''}><Data ss:Type="Number">${num(v)}</Data></Cell>`
+  const cData = (v) => {
+    const d = v ? String(v).slice(0, 10) : ''
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return cStr(d)
+    return `<Cell ss:StyleID="data"><Data ss:Type="DateTime">${d}T00:00:00.000</Data></Cell>`
+  }
+  const sheet = (name, cols, header, rows, totalRow, moneyCol) => {
+    const colXml = cols.map(w => `<Column ss:Width="${w}"/>`).join('')
+    const head = `<Row ss:Height="22" ss:StyleID="cab">${header.map(h => cStr(h, 'cab')).join('')}</Row>`
+    const body = rows.map(r => `<Row>${r.map(([t, v, st]) => t === 'n' ? cNum(v, st) : t === 'd' ? cData(v) : cStr(v, st)).join('')}</Row>`).join('')
+    let tot = ''
+    if (totalRow) {
+      const cells = []
+      for (let i = 0; i < header.length; i++) {
+        if (i === 0) cells.push(cStr(totalRow[0], 'total'))
+        else if (i === moneyCol) cells.push(cNum(totalRow[1], 'totalNum'))
+        else cells.push(cStr('', 'total'))
+      }
+      tot = `<Row ss:Height="20">${cells.join('')}</Row>`
+    }
+    return `<Worksheet ss:Name="${esc(name)}"><Table>${colXml}${head}${body}${tot}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet>`
+  }
+
+  const P = (pagamentos || []).filter(p => excelDataV2(periodo, p.data_pagamento || String(p.createdAt || '').slice(0, 10)))
+  const S = (saidas || []).filter(s => excelDataV2(periodo, s.data_saida || String(s.createdAt || '').slice(0, 10)))
+  const A = (alugueres || []).filter(a => excelDataV2(periodo, a.Data_Inicio))
+  const D = dividas || []
+  const L = salas || []
+
+  const totalEntradas = P.filter(p => p.status === 'pago' || p.status === 'parcial').reduce((s, p) => s + num(p.valor), 0)
+  const totalSaidas = S.filter(s => s.status === 'pago').reduce((s, x) => s + num(x.valor), 0)
+  const totalAlugueres = A.filter(a => a.Status === 'pago').reduce((s, a) => s + num(a.Valor), 0)
+  const totalDivida = D.reduce((s, d) => s + num(d.total_divida), 0)
+  const saldoCaixa = totalEntradas - totalSaidas
+
+  const periodoLabel = periodo === 'all' ? 'Todo o período' : periodo === '6m' ? 'Últimos 6 meses' : periodo
+
+  const resumo = sheet('Resumo', [220, 130], ['Indicador', 'Valor'], [
+    [['s', 'Período'], ['s', periodoLabel]],
+    [['s', 'Total de entradas (pago + parcial)'], ['n', totalEntradas, 'money']],
+    [['s', 'Total de saídas (pagas)'], ['n', totalSaidas, 'money']],
+    [['s', 'Alugueres pagos'], ['n', totalAlugueres, 'money']],
+    [['s', 'Saldo em caixa (entradas - saídas)'], ['n', saldoCaixa, 'money']],
+    [['s', 'Total em dívida'], ['n', totalDivida, 'money']],
+    [['s', 'Formandos em dívida'], ['n', D.length, 'num']],
+    [['s', 'Gerado em'], ['s', new Date().toLocaleString('pt-PT')]],
+  ])
+
+  const pagSheet = sheet('Pagamentos', [50, 85, 85, 160, 140, 70, 90, 100, 100, 80, 70, 180],
+    ['ID', 'Data Entrada', 'Vencimento', 'Formando', 'Curso', 'Turma', 'Tipo', 'Forma', 'Valor (Kz)', 'Status', 'Mês Ref.', 'Observação'],
+    P.map(p => [['n', p.id], ['d', p.data_pagamento], ['d', p.data_vencimento], ['s', p.aluno || ''], ['s', p.curso || ''], ['s', p.turma || ''], ['s', p.tipo || ''], ['s', p.forma_pagamento || ''], ['n', p.valor, 'money'], ['s', p.status || ''], ['s', p.mes_referencia || ''], ['s', p.observacao || '']]),
+    ['TOTAL ENTRADAS', totalEntradas], 8)
+
+  const saiSheet = sheet('Saídas', [50, 85, 200, 100, 100, 100, 80, 180],
+    ['ID', 'Data Saída', 'Descrição', 'Tipo', 'Forma', 'Valor (Kz)', 'Status', 'Observação'],
+    S.map(s => [['n', s.id], ['d', s.data_saida], ['s', s.descricao || ''], ['s', s.tipo || ''], ['s', s.forma_pagamento || ''], ['n', s.valor, 'money'], ['s', s.status || ''], ['s', s.observacao || '']]),
+    ['TOTAL SAÍDAS', totalSaidas], 5)
+
+  const divSheet = sheet('Dívidas', [50, 160, 140, 70, 100, 90, 120],
+    ['ID', 'Formando', 'Curso', 'Turma', 'Telefone', 'Meses em Dívida', 'Total em Dívida (Kz)'],
+    D.map(d => [['n', d.id], ['s', d.aluno || ''], ['s', d.curso || ''], ['s', d.turma || ''], ['s', d.telefone || ''], ['n', d.total_meses_devidos, 'num'], ['n', d.total_divida, 'money']]),
+    ['TOTAL EM DÍVIDA', totalDivida], 6)
+
+  const mesesRows = []
+  D.forEach(d => (d.meses || []).forEach(m => mesesRows.push([['s', d.aluno || ''], ['s', d.curso || ''], ['s', m.label || m.ref_mes || ''], ['d', m.data_vencimento], ['n', m.valor, 'money'], ['n', m.acrescimo, 'money']])))
+  const mesesTot = mesesRows.reduce((s, r) => s + num(r[4][1]), 0)
+  const mesSheet = sheet('Dívidas por Mês', [160, 140, 100, 85, 100, 100],
+    ['Formando', 'Curso', 'Mês', 'Vencimento', 'Valor (Kz)', 'Acréscimo (Kz)'], mesesRows,
+    ['TOTAL', mesesTot], 4)
+
+  const aluSheet = sheet('Alugueres', [50, 100, 150, 100, 85, 85, 70, 60, 100, 80, 100, 180],
+    ['ID', 'Sala', 'Cliente', 'Telefone', 'Data Início', 'Data Fim', 'Cobrança', 'Duração', 'Valor (Kz)', 'Status', 'Forma', 'Observação'],
+    A.map(a => [['n', a.id], ['s', a.Sala || ''], ['s', a.Cliente || ''], ['s', a.Telefone || ''], ['d', a.Data_Inicio], ['d', a.Data_Fim], ['s', a.Tipo_Cobranca || ''], ['n', a.Duracao, 'num'], ['n', a.Valor, 'money'], ['s', a.Status || ''], ['s', a.Forma_Pagamento || ''], ['s', a.Observacao || '']]),
+    ['TOTAL ALUGUERES', totalAlugueres], 8)
+
+  const salSheet = sheet('Salas', [50, 140, 80, 160, 100, 100, 90],
+    ['ID', 'Sala', 'Capacidade', 'Localização', 'Preço/Hora (Kz)', 'Preço/Dia (Kz)', 'Status'],
+    L.map(s => [['n', s.id], ['s', s.Nome || ''], ['n', s.Capacidade, 'num'], ['s', s.Localizacao || ''], ['n', s.Preco_Hora, 'money'], ['n', s.Preco_Dia, 'money'], ['s', s.Status || '']]))
+
+  const estilos = `<Styles>
+<Style ss:ID="Default" ss:Name="Normal"><Font ss:FontName="Calibri" ss:Size="11" ss:Color="#1F2937"/></Style>
+<Style ss:ID="cab"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#006C49" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#004D34"/></Borders></Style>
+<Style ss:ID="money"><NumberFormat ss:Format="#,##0.00"/><Alignment ss:Horizontal="Right"/></Style>
+<Style ss:ID="num"><Alignment ss:Horizontal="Center"/></Style>
+<Style ss:ID="data"><NumberFormat ss:Format="dd/mm/yyyy"/><Alignment ss:Horizontal="Center"/></Style>
+<Style ss:ID="total"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#004D34"/><Interior ss:Color="#E3F2EA" ss:Pattern="Solid"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#006C49"/></Borders></Style>
+<Style ss:ID="totalNum"><Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#004D34"/><Interior ss:Color="#E3F2EA" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0.00"/><Borders><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#006C49"/></Borders></Style>
+</Styles>`
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${estilos}${resumo}${pagSheet}${saiSheet}${divSheet}${mesSheet}${aluSheet}${salSheet}</Workbook>`
+  const blob = new Blob(['\ufeff' + xml], { type: 'application/vnd.ms-excel;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `Tesouraria_${periodo === 'all' ? 'Todo' : periodo}_${new Date().toISOString().slice(0, 10)}.xls`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+// ========== EXPORTAÇÃO PARA EXCEL REAL (.xlsx) com Extrato de Caixa ==========
+async function exportarTesourariaExcelXlsx({ pagamentos, saidas, dividas, alugueres, salas, periodo }) {
+  const XLSX = await import('xlsx')
+  const num = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0 }
+  const dt = (v) => {
+    const d = v ? String(v).slice(0, 10) : ''
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return d || ''
+    const [y, m, day] = d.split('-')
+    return `${day}/${m}/${y}`
+  }
+  const P = (pagamentos || []).filter(p => excelDataV2(periodo, p.data_pagamento || String(p.createdAt || '').slice(0, 10)))
+  const S = (saidas || []).filter(s => excelDataV2(periodo, s.data_saida || String(s.createdAt || '').slice(0, 10)))
+  const A = (alugueres || []).filter(a => excelDataV2(periodo, a.Data_Inicio))
+  const D = dividas || []
+  const L = salas || []
+
+  const totalEntradas = P.filter(p => p.status === 'pago' || p.status === 'parcial').reduce((s, p) => s + num(p.valor), 0)
+  const totalSaidas = S.filter(s => s.status === 'pago').reduce((s, x) => s + num(x.valor), 0)
+  const totalAlugueres = A.filter(a => a.Status === 'pago').reduce((s, a) => s + num(a.Valor), 0)
+  const totalDivida = D.reduce((s, d) => s + num(d.total_divida), 0)
+  const saldoCaixa = totalEntradas - totalSaidas
+  const periodoLabel = periodo === 'all' ? 'Todo o período' : periodo === '6m' ? 'Últimos 6 meses' : periodo
+
+  const wb = XLSX.utils.book_new()
+  const add = (name, aoa, widths) => {
+    const ws = XLSX.utils.aoa_to_sheet(aoa)
+    if (widths) ws['!cols'] = widths.map(w => ({ wch: w }))
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, aoa.length - 1), c: (aoa[0] || []).length - 1 } }) }
+    XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31))
+  }
+
+  // Extrato de Caixa: entradas e saídas juntas, ordenadas por data, com saldo a correr
+  const movs = []
+  P.filter(p => p.status === 'pago' || p.status === 'parcial').forEach(p => movs.push({
+    data: p.data_pagamento || String(p.createdAt || '').slice(0, 10),
+    tipo: 'Entrada',
+    desc: [p.aluno || (p.tipo === 'venda' ? 'Venda de artigos' : ''), p.curso].filter(Boolean).join(' — '),
+    forma: p.forma_pagamento || 'dinheiro',
+    valor: num(p.valor)
+  }))
+  S.filter(s => s.status === 'pago').forEach(s => movs.push({
+    data: s.data_saida || String(s.createdAt || '').slice(0, 10),
+    tipo: 'Saída',
+    desc: s.descricao || s.tipo || '',
+    forma: s.forma_pagamento || 'dinheiro',
+    valor: -num(s.valor)
+  }))
+  movs.sort((a, b) => String(a.data).localeCompare(String(b.data)))
+  let saldo = 0
+  const extrato = [['Data', 'Tipo', 'Descrição', 'Forma de Pagamento', 'Valor (Kz)', 'Saldo (Kz)']]
+  movs.forEach(m => { saldo += m.valor; extrato.push([dt(m.data), m.tipo, m.desc, m.forma, m.valor, saldo]) })
+  extrato.push([])
+  extrato.push(['', '', 'TOTAL DE ENTRADAS', '', totalEntradas, ''])
+  extrato.push(['', '', 'TOTAL DE SAÍDAS', '', totalSaidas, ''])
+  extrato.push(['', '', 'SALDO EM CAIXA NO PERÍODO', '', saldoCaixa, ''])
+  add('Extrato de Caixa', extrato, [12, 10, 45, 18, 14, 14])
+
+  add('Resumo', [
+    ['Indicador', 'Valor'],
+    ['Período', periodoLabel],
+    ['Total de entradas (pago + parcial)', totalEntradas],
+    ['Total de saídas (pagas)', totalSaidas],
+    ['Alugueres pagos', totalAlugueres],
+    ['Saldo em caixa (entradas - saídas)', saldoCaixa],
+    ['Total em dívida', totalDivida],
+    ['Formandos em dívida', D.length],
+    ['Gerado em', new Date().toLocaleString('pt-PT')]
+  ], [38, 20])
+
+  add('Pagamentos', [
+    ['ID', 'Data Entrada', 'Vencimento', 'Formando', 'Curso', 'Turma', 'Tipo', 'Forma', 'Valor (Kz)', 'Status', 'Mês Ref.', 'Observação'],
+    ...P.map(p => [p.id, dt(p.data_pagamento), dt(p.data_vencimento), p.aluno || '', p.curso || '', p.turma || '', p.tipo || '', p.forma_pagamento || '', num(p.valor), p.status || '', p.mes_referencia || '', p.observacao || '']),
+    [],
+    ['', '', '', '', '', '', '', 'TOTAL ENTRADAS', totalEntradas]
+  ], [6, 13, 13, 26, 24, 12, 14, 16, 14, 11, 10, 30])
+
+  add('Saídas', [
+    ['ID', 'Data Saída', 'Descrição', 'Tipo', 'Forma', 'Valor (Kz)', 'Status', 'Observação'],
+    ...S.map(s => [s.id, dt(s.data_saida), s.descricao || '', s.tipo || '', s.forma_pagamento || '', num(s.valor), s.status || '', s.observacao || '']),
+    [],
+    ['', '', '', '', 'TOTAL SAÍDAS', totalSaidas]
+  ], [6, 13, 34, 14, 16, 14, 11, 30])
+
+  add('Dívidas', [
+    ['ID', 'Formando', 'Curso', 'Turma', 'Telefone', 'Meses em Dívida', 'Total em Dívida (Kz)'],
+    ...D.map(d => [d.id, d.aluno || '', d.curso || '', d.turma || '', d.telefone || '', num(d.total_meses_devidos), num(d.total_divida)]),
+    [],
+    ['', '', '', '', '', 'TOTAL EM DÍVIDA', totalDivida]
+  ], [6, 26, 24, 12, 16, 18, 20])
+
+  const mesesRows = []
+  D.forEach(d => (d.meses || []).forEach(m => mesesRows.push([d.aluno || '', d.curso || '', m.label || m.ref_mes || '', dt(m.data_vencimento), num(m.valor), num(m.acrescimo)])))
+  const mesesTot = mesesRows.reduce((s, r) => s + num(r[4]), 0)
+  add('Dívidas por Mês', [
+    ['Formando', 'Curso', 'Mês', 'Vencimento', 'Valor (Kz)', 'Acréscimo (Kz)'],
+    ...mesesRows, [],
+    ['', '', '', 'TOTAL', mesesTot]
+  ], [26, 24, 16, 13, 14, 14])
+
+  add('Alugueres', [
+    ['ID', 'Sala', 'Cliente', 'Telefone', 'Data Início', 'Data Fim', 'Cobrança', 'Duração', 'Valor (Kz)', 'Status', 'Forma', 'Observação'],
+    ...A.map(a => [a.id, a.Sala || '', a.Cliente || '', a.Telefone || '', dt(a.Data_Inicio), dt(a.Data_Fim), a.Tipo_Cobranca || '', num(a.Duracao), num(a.Valor), a.Status || '', a.Forma_Pagamento || '', a.Observacao || '']),
+    [],
+    ['', '', '', '', '', '', '', 'TOTAL ALUGUERES', totalAlugueres]
+  ], [6, 16, 24, 16, 13, 13, 11, 10, 14, 11, 16, 30])
+
+  add('Salas', [
+    ['ID', 'Sala', 'Capacidade', 'Localização', 'Preço/Hora (Kz)', 'Preço/Dia (Kz)', 'Status'],
+    ...L.map(s => [s.id, s.Nome || '', num(s.Capacidade), s.Localizacao || '', num(s.Preco_Hora), num(s.Preco_Dia), s.Status || ''])
+  ], [6, 22, 12, 24, 16, 16, 14])
+
+  XLSX.writeFile(wb, `Tesouraria_${periodo === 'all' ? 'Todo' : periodo}_${new Date().toISOString().slice(0, 10)}.xlsx`)
+}
+
 // ========== TOAST NOTIFICATION ==========
 function Toast({ message, type, onClose }) {
   useEffect(() => {
@@ -3036,6 +3352,8 @@ function TesourariaTab({
    const [searchAluguer, setSearchAluguer] = useState('')
    const [searchSala, setSearchSala] = useState('')
    const [showReportModal, setShowReportModal] = useState(false)
+   const [showExcelModal, setShowExcelModal] = useState(false)
+   const [excelPeriodo, setExcelPeriodo] = useState('all')
    const [reportFilters, setReportFilters] = useState({ month: 'all', resumo: true, pagamentos: true, saidas: true, inadimplentes: true, formandos: true })
    const [notaOpen, setNotaOpen] = useState(false)
    const [notaInicial, setNotaInicial] = useState(null)
@@ -3227,6 +3545,9 @@ function TesourariaTab({
           <p className="text-[10px] sm:text-xs lg:text-sm text-[#45474c] mt-0.5">Gestão financeira e pagamentos da academia</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <button onClick={() => setShowExcelModal(true)} className="flex items-center justify-center gap-2 rounded-lg bg-[#006c49] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#006c49]/90 transition-colors w-full sm:w-auto" title="Exportar todos os dados para Excel">
+            <FileDown className="size-3.5 sm:size-4" /> <span>Excel</span>
+          </button>
           <button onClick={() => setShowReportModal(true)} className="flex items-center justify-center gap-2 rounded-lg bg-red-600 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-red-700 transition-colors w-full sm:w-auto">
             <FileDown className="size-3.5 sm:size-4" /> <span>Relatório</span>
           </button>
@@ -3252,6 +3573,26 @@ function TesourariaTab({
         </div>
       </div>
 
+      {showExcelModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4">
+          <div className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-base font-semibold text-[#091426]">Gerar Excel — Tesouraria</h3>
+              <button onClick={() => setShowExcelModal(false)} className="rounded-full p-1 text-gray-400 hover:bg-gray-100"><X className="size-5" /></button>
+            </div>
+            <label className="text-xs font-medium text-gray-700">Período</label>
+            <select value={excelPeriodo} onChange={(e) => setExcelPeriodo(e.target.value)} className="mt-1 w-full rounded-lg border border-[#c5c6cd] bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-[#006c49]">
+              <option value="all">Todo o período</option>
+              <option value="6m">Últimos 6 meses</option>
+              {mesesDisponiveis.map(m => <option key={m} value={m}>{mesLabel(m)}</option>)}
+            </select>
+            <div className="mt-4 flex justify-end gap-2">
+              <button onClick={() => setShowExcelModal(false)} className="rounded-lg border border-[#c5c6cd] px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancelar</button>
+              <button onClick={async () => { await exportarTesourariaExcelXlsx({ pagamentos, saidas, dividas: dividasAtivas, alugueres, salas, periodo: excelPeriodo }); setShowExcelModal(false) }} className="rounded-lg bg-[#006c49] px-4 py-2 text-sm font-medium text-white hover:bg-[#006c49]/90">Exportar</button>
+            </div>
+          </div>
+        </div>
+      )}
       <FinanceiroResumo stats={stats} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
         <GraficoReceitas dados={stats?.graficoReceitas} />
