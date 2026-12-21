@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import {
@@ -143,10 +143,10 @@ function CardOption({ selected, onClick, label, desc }) {
     <button
       type="button"
       onClick={onClick}
-      className={`w-full text-left rounded-xl border p-3 sm:p-4 transition-all ${
+      className={`w-full text-left rounded-xl border p-4 sm:p-4 transition-all active:scale-[0.99] ${
         selected
           ? 'border-[#006c49] bg-[#006c49]/5 ring-2 ring-[#006c49]/20'
-          : 'border-gray-200 bg-white hover:border-[#006c49]/40 hover:bg-gray-50'
+          : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-[#006c49]/40 hover:bg-gray-50'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -158,8 +158,8 @@ function CardOption({ selected, onClick, label, desc }) {
           {selected && <CheckCircle className="size-3.5 text-white" />}
         </div>
         <div className="min-w-0">
-          <div className={`text-sm font-semibold ${selected ? 'text-[#006c49]' : 'text-gray-900'}`}>{label}</div>
-          {desc && <div className="text-xs text-gray-500 mt-0.5">{desc}</div>}
+          <div className={`text-sm font-semibold ${selected ? 'text-[#006c49]' : 'text-gray-900 dark:text-gray-100'}`}>{label}</div>
+          {desc && <div className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500 mt-0.5">{desc}</div>}
         </div>
       </div>
     </button>
@@ -171,10 +171,10 @@ function CheckboxCard({ checked, onClick, label }) {
     <button
       type="button"
       onClick={onClick}
-      className={`w-full text-left rounded-xl border px-3 sm:px-4 py-2.5 sm:py-3 transition-all ${
+      className={`w-full text-left rounded-xl border px-4 sm:px-4 py-3 sm:py-3 transition-all active:scale-[0.99] ${
         checked
           ? 'border-[#006c49] bg-[#006c49]/5'
-          : 'border-gray-200 bg-white hover:border-[#006c49]/40 hover:bg-gray-50'
+          : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-[#006c49]/40 hover:bg-gray-50'
       }`}
     >
       <div className="flex items-center gap-3">
@@ -185,7 +185,7 @@ function CheckboxCard({ checked, onClick, label }) {
         >
           {checked && <CheckCircle className="size-3.5 text-white" />}
         </div>
-        <span className={`text-sm ${checked ? 'font-semibold text-[#006c49]' : 'text-gray-700'}`}>{label}</span>
+        <span className={`text-sm ${checked ? 'font-semibold text-[#006c49]' : 'text-gray-700 dark:text-gray-200'}`}>{label}</span>
       </div>
     </button>
   )
@@ -218,6 +218,35 @@ export default function InqueritoPage() {
   const [linkUuid, setLinkUuid] = useState('')
   const [linkEstado, setLinkEstado] = useState('a_verificar')
   const [acessoEnviado, setAcessoEnviado] = useState(false)
+
+  // Guarda o estado do formulário ao entrar num passo, para só avançar
+  // automaticamente depois de o utilizador alterar algo (evita saltos ao voltar).
+  const entryFormRef = useRef(null)
+  useEffect(() => {
+    entryFormRef.current = { ...form }
+  }, [step])
+
+  // Avança automaticamente para o passo seguinte quando o passo actual fica
+  // completo, mas apenas depois de o utilizador ter alterado algo nesse passo.
+  // Assim, ao voltar a um passo já completo, não salta sozinho e permite editar.
+  useEffect(() => {
+    if (step !== 1 && step !== 3) return
+    const err = validateStep(step)
+    if (err) return
+    const changed =
+      entryFormRef.current === null ||
+      JSON.stringify(form) !== JSON.stringify(entryFormRef.current)
+    if (!changed) return
+    const timer = setTimeout(() => {
+      setStep((s) => Math.min(s + 1, STEPS.length))
+    }, 700)
+    return () => clearTimeout(timer)
+  }, [step, form])
+
+  // Leva a vista ao topo sempre que muda de passo.
+  useEffect(() => {
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [step])
 
   useEffect(() => {
     const ref = new URLSearchParams(window.location.search).get('ref')
@@ -399,14 +428,14 @@ export default function InqueritoPage() {
     const aVerificar = linkEstado === 'a_verificar'
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f6faff] px-4 py-12">
-        <div className="w-full max-w-md space-y-5 rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-card">
+        <div className="w-full max-w-md space-y-5 rounded-2xl border border-gray-100 bg-white dark:bg-gray-800 p-8 text-center shadow-card">
           {aVerificar ? (
             <>
               <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#006c49]/10">
                 <Loader2 className="size-8 animate-spin text-[#006c49]" />
               </div>
               <h1 className="text-xl font-semibold text-[#222c44]">A validar o link...</h1>
-              <p className="text-sm text-gray-500">Só um momento.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500">Só um momento.</p>
             </>
           ) : (
             <>
@@ -414,7 +443,7 @@ export default function InqueritoPage() {
                 <AlertCircle className="size-9 text-rose-500" />
               </div>
               <h1 className="text-xl font-semibold text-[#222c44]">Link inválido ou expirado</h1>
-              <p className="text-sm leading-relaxed text-gray-500">
+              <p className="text-sm leading-relaxed text-gray-500 dark:text-gray-400 dark:text-gray-500">
                 Este inquérito só abre com o link enviado pela Academia Kamatambu.
                 Pede um link novo à equipa.
               </p>
@@ -435,12 +464,12 @@ export default function InqueritoPage() {
   if (success) {
     return (
       <main className="min-h-screen bg-gradient-to-br from-[#006c49] to-[#004d33] flex items-center justify-center px-4 py-12">
-        <div className="max-w-md w-full text-center space-y-5 bg-white rounded-2xl p-8 shadow-2xl">
+        <div className="max-w-md w-full text-center space-y-5 bg-white dark:bg-gray-800 rounded-2xl p-8 shadow-2xl">
           <div className="mx-auto w-20 h-20 rounded-full bg-green-100 flex items-center justify-center">
             <CheckCircle className="size-12 text-green-600" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Obrigado pela participação!</h1>
-          <p className="text-gray-500 leading-relaxed">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Obrigado pela participação!</h1>
+          <p className="text-gray-500 dark:text-gray-400 dark:text-gray-500 leading-relaxed">
             O seu inquérito foi submetido com sucesso. A equipa da Academia Kamatambu entrará em
             contacto brevemente com mais informações sobre as turmas, descontos e certificação gratuita.
           </p>
@@ -460,33 +489,34 @@ export default function InqueritoPage() {
   const progress = (step / STEPS.length) * 100
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Header */}
       <header className="bg-[#006c49] text-white">
-        <div className="max-w-3xl mx-auto px-4 py-6 sm:py-8 flex items-center gap-4">
-          <Image
-            src="/LOGOTIPO 02.svg"
-            alt="Academia Kamatambu"
-            width={56}
-            height={56}
-            className="object-contain brightness-0 invert shrink-0"
-          />
-          <div className="min-w-0">
-            <h1 className="text-lg sm:text-2xl font-bold leading-tight">
-              Inquérito de Diagnóstico Académico e Profissional
-            </h1>
-            <p className="text-xs sm:text-sm text-white/80 mt-1">
-              Academia Kamatambu × AEUPA-IB · Ciclo 2026–2027 · Icolo e Bengo
-            </p>
+        <div className="max-w-3xl mx-auto px-4 py-6 sm:py-8 space-y-4">
+          <div className="flex items-center justify-between gap-3 ml-8 sm:ml-[24rem]">
+            <Image
+              src="/logo-kamatambu-icon.svg"
+              alt="Academia Kamatambu"
+              width={36}
+              height={36}
+              className="object-contain brightness-0 invert shrink-0"
+              priority
+            />
           </div>
+          <h1 className="text-center text-lg sm:text-2xl font-bold leading-tight">
+            Inquérito de Diagnóstico Académico e Profissional
+          </h1>
+          <p className="text-center text-xs sm:text-sm text-white/85 leading-relaxed max-w-2xl mx-auto">
+            A Academia Kamatambu e a AEUPA-IB uniram-se para abrir formações práticas pensadas para ti no ciclo 2026–2027. Responde ao nosso inquérito rápido (leva apenas 1 minuto) e ajuda a escolher os cursos prioritários para garantir acesso
+          </p>
         </div>
       </header>
 
       {/* Progress */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
+      <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-10">
         <div className="max-w-3xl mx-auto px-4 py-3">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-gray-500">
+            <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 dark:text-gray-500">
               Passo {step} de {STEPS.length}
             </span>
             <span className="text-xs font-semibold text-[#006c49]">{Math.round(progress)}%</span>
@@ -517,14 +547,14 @@ export default function InqueritoPage() {
                         ? 'bg-[#006c49] text-white'
                         : done
                         ? 'bg-[#006c49]/15 text-[#006c49]'
-                        : 'bg-gray-100 text-gray-400'
+                        : 'bg-gray-100 text-gray-400 dark:text-gray-500'
                     }`}
                   >
                     {done ? <CheckCircle className="size-4" /> : <Icon className="size-4" />}
                   </div>
                   <span
                     className={`text-[10px] sm:text-xs font-medium text-center leading-tight ${
-                      active ? 'text-[#006c49]' : done ? 'text-gray-600' : 'text-gray-400'
+                      active ? 'text-[#006c49]' : done ? 'text-gray-600' : 'text-gray-400 dark:text-gray-500'
                     }`}
                   >
                     {s.title}
@@ -537,7 +567,7 @@ export default function InqueritoPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="max-w-3xl mx-auto px-4 py-6 sm:py-8">
-        <p className="text-sm text-gray-500 mb-6 leading-relaxed">
+        <p className="text-sm text-gray-500 dark:text-gray-400 dark:text-gray-500 mb-6 leading-relaxed">
           Responde em 1 minuto e ajuda-nos a abrir as primeiras turmas com{' '}
           <strong>isenção de inscrição</strong>, <strong>certificação gratuita</strong> e{' '}
           <strong>descontos exclusivos até 20%</strong> para estudantes de Icolo e Bengo.
@@ -553,15 +583,15 @@ export default function InqueritoPage() {
         {/* STEP 1 */}
         {step === 1 && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-5">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 sm:p-6 shadow-sm space-y-5">
               <div className="flex items-center gap-2 mb-1">
                 <GraduationCap className="size-5 text-[#006c49]" />
-                <h2 className="text-base sm:text-lg font-bold text-gray-900">Perfil académico</h2>
+                <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100">Perfil académico</h2>
               </div>
 
               {/* Nível académico */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                   1. Nível Académico <span className="text-red-500">*</span>
                 </label>
                 <div className="grid sm:grid-cols-2 gap-2">
@@ -581,13 +611,13 @@ export default function InqueritoPage() {
                 <>
                   {/* Instituição / Escola */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                       2. {estrutura.instituicaoLabel} <span className="text-red-500">*</span>
                     </label>
                     <select
                       value={instSelect}
                       onChange={(e) => handleInstSelect(e.target.value)}
-                      className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
+                      className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                     >
                       <option value="">{estrutura.placeholder}</option>
                       {estrutura.lista.map((u) => (
@@ -603,16 +633,16 @@ export default function InqueritoPage() {
                         value={form.instituicao_ensino}
                         onChange={(e) => set('instituicao_ensino', e.target.value)}
                         placeholder="Escreva o nome da instituição"
-                        className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
+                        className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                         autoFocus
                       />
                     )}
-                    <p className="text-xs text-gray-400">{estrutura.ajuda}</p>
+                    <p className="text-xs text-gray-400 dark:text-gray-500">{estrutura.ajuda}</p>
                   </div>
 
                   {/* Fase */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                       3. Fase Académica <span className="text-red-500">*</span>
                     </label>
                     <div className="grid sm:grid-cols-2 gap-2">
@@ -632,7 +662,7 @@ export default function InqueritoPage() {
 
               {/* AEUPA */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                   4. Possuis cartão ou declaração ativa da AEUPA-IB? <span className="text-red-500">*</span>
                 </label>
                 <div className="grid sm:grid-cols-3 gap-2">
@@ -654,17 +684,17 @@ export default function InqueritoPage() {
         {/* STEP 2 */}
         {step === 2 && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-5">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 sm:p-6 shadow-sm space-y-5">
               <div className="flex items-center gap-2 mb-1">
                 <BookOpen className="size-5 text-[#006c49]" />
-                <h2 className="text-base sm:text-lg font-bold text-gray-900">Oficinas rápidas</h2>
+                <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100">Oficinas rápidas</h2>
               </div>
-              <p className="text-xs text-gray-500 -mt-3">
+              <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500 -mt-3">
                 Escolhe até 2 opções por grupo (opcional).
               </p>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                   5. Oficinas de Empregabilidade (EMP)
                 </label>
                 <div className="grid sm:grid-cols-2 gap-2">
@@ -677,11 +707,11 @@ export default function InqueritoPage() {
                     />
                   ))}
                 </div>
-                <p className="text-xs text-gray-400">Selecionadas: {form.oficinas_emp.length}/2</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500">Selecionadas: {form.oficinas_emp.length}/2</p>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                   6. Oficinas Técnicas Práticas (TEC)
                 </label>
                 <div className="grid sm:grid-cols-2 gap-2">
@@ -694,7 +724,7 @@ export default function InqueritoPage() {
                     />
                   ))}
                 </div>
-                <p className="text-xs text-gray-400">Selecionadas: {form.oficinas_tec.length}/2</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500">Selecionadas: {form.oficinas_tec.length}/2</p>
               </div>
             </div>
           </div>
@@ -703,14 +733,14 @@ export default function InqueritoPage() {
         {/* STEP 3 */}
         {step === 3 && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-5">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 sm:p-6 shadow-sm space-y-5">
               <div className="flex items-center gap-2 mb-1">
                 <Sparkles className="size-5 text-[#006c49]" />
-                <h2 className="text-base sm:text-lg font-bold text-gray-900">Cursos profissionais longos & logística</h2>
+                <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100">Cursos profissionais longos & logística</h2>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                   7. Tens interesse num Curso Profissional Longo (certificação gratuita + prestações)?{' '}
                   <span className="text-red-500">*</span>
                 </label>
@@ -729,7 +759,7 @@ export default function InqueritoPage() {
 
               {(form.interesse_curso_longo === 'sim' || form.interesse_curso_longo === 'talvez') && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                     8. Se respondeste Sim ou Talvez, qual área preferes?
                   </label>
                   <div className="grid sm:grid-cols-2 gap-2">
@@ -745,7 +775,7 @@ export default function InqueritoPage() {
                   </div>
                   {form.area_preferida && (
                     <div className="space-y-2 pt-1">
-                      <label className="text-sm font-medium text-gray-700">
+                      <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                         Qual curso pretendes fazer?
                       </label>
                       {cursos.map((c, i) => (
@@ -759,7 +789,7 @@ export default function InqueritoPage() {
                                 ? 'Ex.: Inglês, Eletricidade, Excel, Design Gráfico'
                                 : `Outro curso (${i + 1}º)`
                             }
-                            className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
+                            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                           />
                           {cursos.length > 1 && (
                             <button
@@ -767,7 +797,7 @@ export default function InqueritoPage() {
                               onClick={() => removerCurso(i)}
                               title="Remover curso"
                               aria-label={`Remover curso ${i + 1}`}
-                              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 dark:text-gray-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                             >
                               <X className="size-4" />
                             </button>
@@ -783,7 +813,7 @@ export default function InqueritoPage() {
                           <Plus className="size-4" /> Adicionar outro curso
                         </button>
                       )}
-                      <p className="text-xs text-gray-400">
+                      <p className="text-xs text-gray-400 dark:text-gray-500">
                         Escreve o curso que tens interesse. Podes indicar mais do que um curso e
                         deixar em branco se ainda não decidiste.
                       </p>
@@ -793,7 +823,7 @@ export default function InqueritoPage() {
               )}
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
                   9. Melhor horário/local para frequentares as formações? <span className="text-red-500">*</span>
                 </label>
                 <div className="grid sm:grid-cols-3 gap-2">
@@ -815,52 +845,52 @@ export default function InqueritoPage() {
         {/* STEP 4 */}
         {step === 4 && (
           <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-5">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 sm:p-6 shadow-sm space-y-5">
               <div className="flex items-center gap-2 mb-1">
                 <Users className="size-5 text-[#006c49]" />
-                <h2 className="text-base sm:text-lg font-bold text-gray-900">Contacto</h2>
+                <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100">Contacto</h2>
               </div>
-              <p className="text-xs text-gray-500 -mt-3">
+              <p className="text-xs text-gray-500 dark:text-gray-400 dark:text-gray-500 -mt-3">
                 Para podermos entrar em contacto e enviar informações sobre as turmas.
               </p>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
-                    <Users className="size-3.5 text-gray-400" /> Nome Completo <span className="text-red-500">*</span>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                    <Users className="size-3.5 text-gray-400 dark:text-gray-500" /> Nome Completo <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
                     value={form.nome}
                     onChange={(e) => set('nome', e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
+                    className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                     placeholder="O seu nome"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
-                    <Phone className="size-3.5 text-gray-400" /> WhatsApp (+244)
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                    <Phone className="size-3.5 text-gray-400 dark:text-gray-500" /> WhatsApp (+244)
                   </label>
                   <input
                     type="text"
                     value={form.whatsapp}
                     onChange={(e) => set('whatsapp', e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
+                    className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                     placeholder="+244 9xx xxx xxx"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
-                  <GraduationCap className="size-3.5 text-gray-400" />{' '}
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
+                  <GraduationCap className="size-3.5 text-gray-400 dark:text-gray-500" />{' '}
                   {form.nivel_academico === 'medio' ? 'Curso / Área do Ensino Médio' : 'Curso Universitário'}
                 </label>
                 <input
                   type="text"
                   value={form.curso_universitario}
                   onChange={(e) => set('curso_universitario', e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
+                  className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm outline-none transition-all focus:border-[#006c49] focus:ring-4 focus:ring-[#006c49]/10"
                   placeholder={
                     form.nivel_academico === 'medio'
                       ? 'Ex.: Ciências Físicas e Biológicas, Informática'
@@ -871,45 +901,45 @@ export default function InqueritoPage() {
             </div>
 
             {/* Summary */}
-            <div className="bg-[#006c49]/5 border border-[#006c49]/20 rounded-2xl p-5">
+            <div className="bg-[#006c49]/5 dark:bg-[#006c49]/10 border border-[#006c49]/20 dark:border-[#006c49]/30 rounded-2xl p-5">
               <h3 className="text-sm font-bold text-[#006c49] mb-3 flex items-center gap-2">
                 <ClipboardList className="size-4" /> Resumo
               </h3>
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                 <div className="flex gap-2">
-                  <dt className="text-gray-500 shrink-0">Nível:</dt>
+                  <dt className="text-gray-500 dark:text-gray-400 dark:text-gray-500 shrink-0">Nível:</dt>
                   <dd className="font-medium text-gray-800">{estrutura?.titulo || '—'}</dd>
                 </div>
                 <div className="flex gap-2">
-                  <dt className="text-gray-500 shrink-0">Instituição:</dt>
+                  <dt className="text-gray-500 dark:text-gray-400 dark:text-gray-500 shrink-0">Instituição:</dt>
                   <dd className="font-medium text-gray-800 truncate">{form.instituicao_ensino || '—'}</dd>
                 </div>
                 <div className="flex gap-2">
-                  <dt className="text-gray-500 shrink-0">Fase:</dt>
+                  <dt className="text-gray-500 dark:text-gray-400 dark:text-gray-500 shrink-0">Fase:</dt>
                   <dd className="font-medium text-gray-800">
                     {(estrutura?.fases.find((f) => f.value === form.fase_academica) || {}).label || '—'}
                   </dd>
                 </div>
                 <div className="flex gap-2">
-                  <dt className="text-gray-500 shrink-0">AEUPA-IB:</dt>
+                  <dt className="text-gray-500 dark:text-gray-400 dark:text-gray-500 shrink-0">AEUPA-IB:</dt>
                   <dd className="font-medium text-gray-800">{AEUPA.find((a) => a.value === form.aeupa_ib)?.label || '—'}</dd>
                 </div>
                 <div className="flex gap-2">
-                  <dt className="text-gray-500 shrink-0">Interesse:</dt>
+                  <dt className="text-gray-500 dark:text-gray-400 dark:text-gray-500 shrink-0">Interesse:</dt>
                   <dd className="font-medium text-gray-800">{INTERESSE.find((i) => i.value === form.interesse_curso_longo)?.label || '—'}</dd>
                 </div>
                 {cursosTexto && (
                   <div className="flex gap-2">
-                    <dt className="text-gray-500 shrink-0">Curso pretendido:</dt>
+                    <dt className="text-gray-500 dark:text-gray-400 dark:text-gray-500 shrink-0">Curso pretendido:</dt>
                     <dd className="font-medium text-gray-800 truncate">{cursosTexto}</dd>
                   </div>
                 )}
                 <div className="flex gap-2">
-                  <dt className="text-gray-500 shrink-0">Horário:</dt>
+                  <dt className="text-gray-500 dark:text-gray-400 dark:text-gray-500 shrink-0">Horário:</dt>
                   <dd className="font-medium text-gray-800">{HORARIO.find((h) => h.value === form.horario_local)?.label || '—'}</dd>
                 </div>
                 <div className="flex gap-2">
-                  <dt className="text-gray-500 shrink-0">Oficinas:</dt>
+                  <dt className="text-gray-500 dark:text-gray-400 dark:text-gray-500 shrink-0">Oficinas:</dt>
                   <dd className="font-medium text-gray-800">
                     {form.oficinas_emp.length + form.oficinas_tec.length} selecionadas
                   </dd>
@@ -920,19 +950,19 @@ export default function InqueritoPage() {
         )}
 
         {/* Navigation */}
-        <div className="flex items-center justify-between gap-3 pt-6">
+        <div className="sticky bottom-0 -mx-4 px-4 py-3 bg-gray-50/95 dark:bg-gray-800/95 backdrop-blur border-t border-gray-200 dark:border-gray-700 sm:static sm:mx-0 sm:px-0 sm:py-0 sm:bg-transparent sm:border-0 flex items-center justify-between gap-3 pt-0 sm:pt-6 z-20">
           {step > 1 ? (
             <button
               type="button"
               onClick={goPrev}
-              className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+              className="inline-flex items-center gap-2 rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-5 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-200 transition-colors hover:bg-gray-50"
             >
               <ArrowLeft className="size-4" /> Voltar
             </button>
           ) : (
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-[#006c49] transition-colors"
+              className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 dark:text-gray-400 dark:text-gray-500 hover:text-[#006c49] transition-colors"
             >
               <ArrowLeft className="size-4" /> Início
             </Link>
@@ -961,7 +991,7 @@ export default function InqueritoPage() {
         </div>
       </form>
 
-      <footer className="max-w-3xl mx-auto px-4 py-6 text-center text-xs text-gray-400">
+      <footer className="max-w-3xl mx-auto px-4 py-6 text-center text-xs text-gray-400 dark:text-gray-500">
         Academia Kamatambu · Inquérito de Diagnóstico Académico e Profissional · Icolo e Bengo
       </footer>
     </main>

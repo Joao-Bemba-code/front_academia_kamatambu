@@ -1372,8 +1372,10 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
 }
 
 // ========== TOPBAR COM PESQUISA GLOBAL ==========
-function TopBar({ setIsSidebarOpen, onLogout, onSearch, userNome, userTipo, onOpenPerfil, pendingProgramas = 0, onOpenProgramas }) {
+function TopBar({ setIsSidebarOpen, onLogout, onSearch, userNome, userTipo, onOpenPerfil, pendingProgramas = 0, onOpenProgramas, notificacoes = [] }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [showNotif, setShowNotif] = useState(false)
+  const notifRef = useRef(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState([])
   const [showResults, setShowResults] = useState(false)
@@ -1389,6 +1391,9 @@ function TopBar({ setIsSidebarOpen, onLogout, onSearch, userNome, userTipo, onOp
       }
       if (searchRef.current && !searchRef.current.contains(event.target)) {
         setShowResults(false)
+      }
+      if (notifRef.current && !notifRef.current.contains(event.target)) {
+        setShowNotif(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
@@ -1556,20 +1561,59 @@ function TopBar({ setIsSidebarOpen, onLogout, onSearch, userNome, userTipo, onOp
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
-        <button
-          onClick={onOpenProgramas}
-          title={pendingProgramas > 0 ? `${pendingProgramas} plano(s) pendente(s)` : 'Sem notificações'}
-          className="relative flex h-10 w-10 items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
-        >
-          <Bell className="size-5" />
-          {pendingProgramas > 0 ? (
-            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
-              {pendingProgramas}
-            </span>
-          ) : (
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+        <div className="relative" ref={notifRef}>
+          <button
+            onClick={() => setShowNotif(v => !v)}
+            title={pendingProgramas > 0 ? `${pendingProgramas} plano(s) pendente(s)` : 'Sem notificações'}
+            className="relative flex h-10 w-10 items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+          >
+            <Bell className="size-5" />
+            {pendingProgramas > 0 ? (
+              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                {pendingProgramas}
+              </span>
+            ) : (
+              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+            )}
+          </button>
+          {showNotif && (
+            <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-white shadow-xl shadow-black/10 border border-gray-200/80 z-50 overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+                <p className="text-sm font-semibold text-gray-900">Notificações</p>
+                {pendingProgramas > 0 && (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">{pendingProgramas} nova(s)</span>
+                )}
+              </div>
+              <div className="max-h-80 overflow-y-auto">
+                {notificacoes.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-xs text-gray-400">Sem notificações de momento.</div>
+                ) : notificacoes.map((n, i) => (
+                  <button
+                    key={n.id ?? i}
+                    onClick={() => { setShowNotif(false); onOpenProgramas && onOpenProgramas(n.id) }}
+                    className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-gray-50 transition-colors border-b border-gray-50 last:border-0"
+                  >
+                    <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+                      <Bell className="size-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-gray-900 truncate">{n.titulo}</span>
+                      <span className="block text-xs text-gray-500 truncate">{n.sub}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {notificacoes.length > 0 && (
+                <button
+                  onClick={() => { setShowNotif(false); onOpenProgramas && onOpenProgramas() }}
+                  className="w-full border-t border-gray-100 px-4 py-2.5 text-xs font-semibold text-[#006c49] hover:bg-[#006c49]/5 transition-colors"
+                >
+                  Ver planos de formação
+                </button>
+              )}
+            </div>
           )}
-        </button>
+        </div>
         <div className="h-8 w-px bg-gray-200" />
         <div className="relative" ref={menuRef}>
           <button
@@ -5676,10 +5720,12 @@ export default function DashboardHome() {
       const doc = new jsPDF('landscape', 'mm', 'a4')
       const inscritos = matriculas.filter(m => m.Status === 'Inscrito').length
       const concluidos = matriculas.filter(m => m.Status === 'Concluido' || m.Status === 'Concluido').length
+      const desistentes = matriculas.filter(m => m.Status === 'Desistente').length
       const startY = await addPDFHeader(doc, 'RELATÓRIO DE MATRÍCULAS', [
         { label: 'Total', value: matriculas.length },
         { label: 'Inscritos', value: inscritos },
         { label: 'Concluidos', value: concluidos },
+        { label: 'Desistentes', value: desistentes },
       ])
       const tableData = matriculas.map((m, index) => [
         index + 1, m.Nome || '-', m.Curso || '-', m.Turma || '-',
@@ -5764,8 +5810,10 @@ export default function DashboardHome() {
     try {
       const doc = new jsPDF('landscape', 'mm', 'a4')
       const lm = 14, rm = doc.internal.pageSize.getWidth() - 14
+      const desistentesGeral = (matriculas || []).filter(m => m.Status === 'Desistente').length
       const startY = await addPDFHeader(doc, 'RELATÓRIO GERAL DA ACADÉMIA', [
         { label: 'Inscrições', value: matriculas?.length || 0 },
+        { label: 'Desistentes', value: desistentesGeral },
         { label: 'Turmas', value: turmas?.length || 0 },
         { label: 'Cursos', value: cursos?.length || 0 },
         { label: 'Formadores', value: formadores?.length || 0 },
@@ -7848,7 +7896,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
     <div className="flex min-h-screen bg-gray-50/80">
       <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout} userTipo={userTipo} userNome={userNome} userPermissoes={userPermissoes} pendingProgramas={programas.filter(p => p.Estado === 'pendente').length} />
       <div className="flex-1 flex flex-col min-h-screen overflow-hidden">
-        <TopBar setIsSidebarOpen={setIsSidebarOpen} onLogout={handleLogout} onSearch={handleGlobalSearch} userNome={userNome} userTipo={userTipo} onOpenPerfil={() => setShowPerfilModal(true)} pendingProgramas={programas.filter(p => p.Estado === 'pendente').length} onOpenProgramas={() => setActiveTab('programas')} />
+        <TopBar setIsSidebarOpen={setIsSidebarOpen} onLogout={handleLogout} onSearch={handleGlobalSearch} userNome={userNome} userTipo={userTipo} onOpenPerfil={() => setShowPerfilModal(true)} pendingProgramas={programas.filter(p => p.Estado === 'pendente').length} onOpenProgramas={() => setActiveTab('programas')} notificacoes={programas.filter(p => p.Estado === 'pendente').map(p => ({ id: p.id, titulo: p.Nome || 'Plano de formação', sub: `Pendente de aprovação${p.Criado_Por ? ' • ' + p.Criado_Por : ''}` }))} />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
           <div className="mx-auto max-w-[1400px] space-y-6">
             {renderContent()}
