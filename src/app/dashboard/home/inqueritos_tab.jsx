@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
-import { Search, Loader2, ClipboardList, Copy, Check, X, Trash2, AlertTriangle, ChevronLeft, ChevronRight, Share2, Users, Filter, Link2, PieChart as PieChartIcon } from 'lucide-react'
+import { Search, Loader2, ClipboardList, Copy, Check, X, Trash2, AlertTriangle, ChevronLeft, ChevronRight, Share2, Users, Filter, Link2, PieChart as PieChartIcon, BookOpen } from 'lucide-react'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
 
@@ -423,13 +423,11 @@ export default function InqueritosTab() {
 
   return (
     <div className="space-y-4">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#006c49] via-[#008a5c] to-[#00a06d] p-5 text-white shadow-lg shadow-[#006c49]/30 sm:p-6">
-        <div className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-16 -left-10 size-52 rounded-full bg-black/10 blur-3xl" />
-        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="rounded-2xl bg-primary p-5 text-white sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-3xl border border-gray-100 bg-white shadow-card/15">
-              <ClipboardList className="size-5" />
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/15">
+              <ClipboardList className="size-5 text-white" />
             </div>
             <div>
               <h2 className="text-lg font-bold sm:text-xl lg:text-2xl">Inquéritos AEUPA-IB</h2>
@@ -451,6 +449,28 @@ export default function InqueritosTab() {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: 'Respostas', value: rows.length, icon: ClipboardList, cor: '#006c49' },
+          { label: 'Acessos', value: totalAcessos, icon: Users, cor: '#1e293b' },
+          { label: 'Cursos únicos', value: cursos.length, icon: BookOpen, cor: '#006c49' },
+          { label: 'Conversão', value: totalAcessos > 0 ? `${Math.round((rows.length / totalAcessos) * 100)}%` : '—', icon: PieChartIcon, cor: '#1e293b' },
+        ].map((k) => {
+          const Icon = k.icon
+          return (
+            <div key={k.label} className="rounded-xl border border-border bg-card p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">{k.label}</span>
+                <span className="flex size-8 items-center justify-center rounded-lg" style={{ backgroundColor: `${k.cor}12`, color: k.cor }}>
+                  <Icon className="size-4" />
+                </span>
+              </div>
+              <p className="mt-2 text-2xl font-bold leading-none text-foreground sm:text-3xl">{k.value}</p>
+            </div>
+          )
+        })}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

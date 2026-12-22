@@ -493,7 +493,7 @@ export default function InqueritoPage() {
       {/* Header */}
       <header className="bg-[#006c49] text-white">
         <div className="max-w-3xl mx-auto px-4 py-6 sm:py-8 space-y-4">
-          <div className="flex items-center justify-between gap-3 ml-8 sm:ml-[24rem]">
+          <div className="flex items-center justify-center gap-3">
             <Image
               src="/logo-kamatambu-icon.svg"
               alt="Academia Kamatambu"
