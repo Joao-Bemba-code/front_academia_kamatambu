@@ -8,6 +8,7 @@ import {
   Search,
   FileText,
   Download,
+  FileDown,
   Eye,
   Pencil,
   Trash2,
@@ -548,6 +549,323 @@ async function gerarPlanoPDF(programa) {
   doc.save(`Programa_Formacao_${nome}.pdf`)
 }
 
+function desenharRodapesRelatorio(doc, subtitulo) {
+  const pageWidth = doc.internal.pageSize.getWidth()
+  const pageHeight = doc.internal.pageSize.getHeight()
+  const total = doc.internal.getNumberOfPages()
+
+  for (let i = 1; i <= total; i += 1) {
+    doc.setPage(i)
+
+    if (i > 1) {
+      doc.setFillColor(...PDF_CORES.primary)
+      doc.rect(0, 0, pageWidth, 1.2, 'F')
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(7.2)
+      doc.setTextColor(...PDF_CORES.primary)
+      doc.text('RELATÓRIO DE PLANOS DE FORMAÇÃO', PDF_MARGEM, 8)
+
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(...PDF_CORES.gray)
+      const linha = doc.splitTextToSize(String(subtitulo || ''), pageWidth - 110)[0] || ''
+      doc.text(linha, pageWidth - PDF_MARGEM, 8, { align: 'right' })
+
+      doc.setDrawColor(...PDF_CORES.grayLighter)
+      doc.setLineWidth(0.15)
+      doc.line(PDF_MARGEM, 10.5, pageWidth - PDF_MARGEM, 10.5)
+    }
+
+    doc.setDrawColor(...PDF_CORES.grayLighter)
+    doc.setLineWidth(0.2)
+    doc.line(PDF_MARGEM, pageHeight - 15, pageWidth - PDF_MARGEM, pageHeight - 15)
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(6.8)
+    doc.setTextColor(...PDF_CORES.gray)
+    doc.text(EMPRESA.morada, PDF_MARGEM, pageHeight - 10.5)
+    doc.text(EMPRESA.contactos, PDF_MARGEM, pageHeight - 7)
+
+    doc.setFont('helvetica', 'bold')
+    doc.text(`Página ${i} de ${total}`, pageWidth - PDF_MARGEM, pageHeight - 8.5, { align: 'right' })
+  }
+}
+
+async function gerarRelatorioPlanosPDF(planos, contexto) {
+  const doc = new jsPDF('portrait', 'mm', 'a4')
+  const pageWidth = doc.internal.pageSize.getWidth()
+  const pageHeight = doc.internal.pageSize.getHeight()
+  const lm = PDF_MARGEM
+  const rm = pageWidth - PDF_MARGEM
+  const logo = await getLogoBase64()
+  const agora = new Date()
+  const dataGeracao = agora.toLocaleString('pt-PT', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
+  desenharCabecalho(doc, {}, { label: 'Relatório', textColor: PDF_CORES.primary }, logo)
+
+  // Faixa de título
+  const bannerY = 31
+  doc.setFillColor(...PDF_CORES.primaryLight)
+  doc.roundedRect(lm, bannerY, rm - lm, 16, 1.5, 1.5, 'F')
+  doc.setDrawColor(...PDF_CORES.primary)
+  doc.setLineWidth(0.25)
+  doc.roundedRect(lm, bannerY, rm - lm, 16, 1.5, 1.5, 'S')
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(12.5)
+  doc.setTextColor(...PDF_CORES.primaryDark)
+  doc.text('RELATÓRIO GERAL DE PLANOS DE FORMAÇÃO', pageWidth / 2, bannerY + 6.8, { align: 'center' })
+  const totalModulos = planos.reduce((soma, p) => soma + getModulos(p).length, 0)
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(7.4)
+  doc.setTextColor(...PDF_CORES.gray)
+  doc.text(
+    `${contexto}  •  ${planos.length} plano${planos.length === 1 ? '' : 's'}  •  ${totalModulos} módulo${totalModulos === 1 ? '' : 's'}  •  Gerado em ${dataGeracao}`,
+    pageWidth / 2,
+    bannerY + 12.2,
+    { align: 'center' }
+  )
+
+  let y = bannerY + 16 + 5
+
+  // Cartões de resumo
+  const contagem = { aprovado: 0, pendente: 0, rejeitado: 0 }
+  planos.forEach((p) => {
+    if (contagem[p.Estado] !== undefined) contagem[p.Estado] += 1
+  })
+  const cartoes = [
+    { label: 'Total de Planos', valor: planos.length, cor: PDF_CORES.primary, fundo: PDF_CORES.primaryLight },
+    { label: 'Aprovados', valor: contagem.aprovado, cor: [4, 120, 87], fundo: [209, 250, 229] },
+    { label: 'Pendentes', valor: contagem.pendente, cor: [180, 83, 9], fundo: [254, 243, 199] },
+    { label: 'Rejeitados', valor: contagem.rejeitado, cor: [190, 18, 60], fundo: [255, 228, 230] },
+  ]
+  const espaco = 3
+  const larguraCartao = (rm - lm - espaco * 3) / 4
+  const alturaCartao = 16
+  cartoes.forEach((c, i) => {
+    const x = lm + i * (larguraCartao + espaco)
+    doc.setFillColor(...c.fundo)
+    doc.roundedRect(x, y, larguraCartao, alturaCartao, 1.2, 1.2, 'F')
+    doc.setFillColor(...c.cor)
+    doc.rect(x, y + 2, 1.4, alturaCartao - 4, 'F')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(6.2)
+    doc.setTextColor(...PDF_CORES.gray)
+    doc.text(c.label.toUpperCase(), x + 4.2, y + 5.2)
+    doc.setFontSize(15)
+    doc.setTextColor(...c.cor)
+    doc.text(String(c.valor), x + 4.2, y + 12.6)
+  })
+  y += alturaCartao + 6
+
+  // Distribuição por categoria
+  const grupos = new Map()
+  planos.forEach((p) => {
+    const chave = String(p.Categoria || '').trim() || 'Sem categoria'
+    grupos.set(chave, (grupos.get(chave) || 0) + 1)
+  })
+  const categorias = Array.from(grupos.entries()).sort((a, b) => b[1] - a[1])
+  if (categorias.length > 0) {
+    y = desenharTituloSeccao(doc, 'Planos por Categoria / Tipo', y)
+    y += 1.5
+    autoTable(doc, {
+      startY: y,
+      head: [['Categoria / Tipo', 'Planos', 'Peso']],
+      body: categorias.slice(0, 8).map(([nome, qtd]) => [
+        nome,
+        String(qtd),
+        `${Math.round((qtd / planos.length) * 100)}%`,
+      ]),
+      theme: 'grid',
+      styles: { fontSize: 7.2, cellPadding: 1.8, textColor: PDF_CORES.dark, lineColor: PDF_CORES.grayLighter, lineWidth: 0.15, valign: 'middle' },
+      headStyles: { fillColor: PDF_CORES.primary, textColor: PDF_CORES.white, fontStyle: 'bold', fontSize: 7.1, halign: 'left' },
+      alternateRowStyles: { fillColor: [246, 250, 248] },
+      columnStyles: {
+        0: { cellWidth: 116 },
+        1: { cellWidth: 30, halign: 'center', fontStyle: 'bold' },
+        2: { cellWidth: rm - lm - 146, halign: 'center' },
+      },
+      margin: { left: lm, right: PDF_MARGEM, top: 16, bottom: 20 },
+    })
+    y = doc.lastAutoTable.finalY + 6
+    if (categorias.length > 8) {
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(6.6)
+      doc.setTextColor(...PDF_CORES.gray)
+      doc.text(`+ ${categorias.length - 8} outra(s) categoria(s) não listada(s)`, lm, y - 4)
+      y += 1
+    }
+  }
+
+  // Mapa geral
+  if (y > pageHeight - 42) {
+    doc.addPage()
+    y = 18
+  }
+  y = desenharTituloSeccao(doc, 'Mapa Geral dos Planos', y)
+  y += 1.5
+  autoTable(doc, {
+    startY: y,
+    head: [[
+      '#',
+      'Código',
+      'Nome do Plano',
+      'Categoria',
+      'Unidade',
+      'Carga',
+      'Mód.',
+      'Estado',
+    ]],
+    body: planos.map((p, i) => [
+      String(i + 1),
+      p.Codigo || '—',
+      p.Nome || '—',
+      p.Categoria || '—',
+      p.Unidade || '—',
+      p.Carga_Horaria || '—',
+      String(getModulos(p).length),
+      (ESTADO_META[p.Estado] || ESTADO_META.pendente).label,
+    ]),
+    theme: 'grid',
+    styles: { fontSize: 6.9, cellPadding: 1.7, textColor: PDF_CORES.dark, lineColor: PDF_CORES.grayLighter, lineWidth: 0.15, valign: 'middle', overflow: 'linebreak' },
+    headStyles: { fillColor: PDF_CORES.primaryDark, textColor: PDF_CORES.white, fontStyle: 'bold', fontSize: 6.8, halign: 'left' },
+    alternateRowStyles: { fillColor: [246, 250, 248] },
+    columnStyles: {
+      0: { cellWidth: 7, halign: 'center', textColor: PDF_CORES.gray },
+      1: { cellWidth: 21, fontStyle: 'bold' },
+      2: { cellWidth: 51, fontStyle: 'bold' },
+      3: { cellWidth: 32 },
+      4: { cellWidth: 27 },
+      5: { cellWidth: 16, halign: 'center' },
+      6: { cellWidth: 10, halign: 'center' },
+      7: { cellWidth: 22, halign: 'center', fontStyle: 'bold' },
+    },
+    didParseCell: (data) => {
+      if (data.section === 'body' && data.column.index === 7) {
+        const programa = planos[data.row.index]
+        const meta = ESTADO_META[programa?.Estado] || ESTADO_META.pendente
+        data.cell.styles.textColor = meta.textColor
+      }
+    },
+    margin: { left: lm, right: PDF_MARGEM, top: 16, bottom: 20 },
+  })
+  y = doc.lastAutoTable.finalY + 7
+
+  // Detalhe de cada plano
+  planos.forEach((programa, indice) => {
+    const meta = ESTADO_META[programa.Estado] || ESTADO_META.pendente
+
+    if (y > pageHeight - 52) {
+      doc.addPage()
+      y = 18
+    }
+
+    // Barra do plano
+    const nome = `${String(indice + 1).padStart(2, '0')} · ${String(programa.Nome || 'Plano de formação')}`
+    const nomeCurto = nome.length > 82 ? nome.slice(0, 80).trimEnd() + '…' : nome
+    const barraH = 8.5
+    doc.setFillColor(...PDF_CORES.primaryDark)
+    doc.roundedRect(lm, y, rm - lm, barraH, 1, 1, 'F')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(8)
+    doc.setTextColor(...PDF_CORES.white)
+    doc.text(nomeCurto, lm + 3.5, y + 5.6)
+    const estadoTexto = meta.label.toUpperCase()
+    doc.setFontSize(6.2)
+    const larguraEstado = doc.getTextWidth(estadoTexto) + 5
+    doc.setFillColor(...PDF_CORES.white)
+    doc.roundedRect(rm - larguraEstado - 2.5, y + 2, larguraEstado, 4.5, 0.8, 0.8, 'F')
+    doc.setTextColor(...meta.textColor)
+    doc.text(estadoTexto, rm - 2.5 - larguraEstado / 2, y + 5.15, { align: 'center' })
+    y += barraH + 1.5
+
+    // Dados do plano
+    const linhas = [
+      ['Objetivo Geral', programa.Objetivo_Geral],
+      ['Categoria / Tipo', programa.Categoria],
+      ['Carga / Vagas', juntar(programa.Carga_Horaria, programa.Vagas)],
+      ['Período / Horário / Local', juntar(programa.Periodo, programa.Horario, programa.Local)],
+      ['Nota Mínima / Equipa', juntar(programa.Nota_Minima, programa.Equipa)],
+      ['Emissão / Unidade', juntar(programa.Emissao, programa.Unidade)],
+      ['Criado por', juntar(programa.Criado_Por, formatarData(programa.createdAt))],
+    ]
+    if (programa.Estado !== 'pendente' || programa.Decidido_Por || programa.Motivo) {
+      linhas.push([
+        'Parecer',
+        juntar(
+          `Estado: ${meta.label}`,
+          programa.Decidido_Por ? `Decidido por: ${programa.Decidido_Por}` : '',
+          programa.Decidido_Em ? `Data: ${formatarData(programa.Decidido_Em)}` : '',
+          programa.Motivo ? `Motivo: ${programa.Motivo}` : ''
+        ),
+      ])
+    }
+
+    autoTable(doc, {
+      startY: y,
+      body: linhas.filter(([, valor]) => String(valor || '').trim() !== ''),
+      theme: 'grid',
+      styles: { fontSize: 7.3, cellPadding: { top: 1.5, right: 2.2, bottom: 1.5, left: 2.2 }, textColor: PDF_CORES.dark, lineColor: PDF_CORES.grayLighter, lineWidth: 0.15, valign: 'top' },
+      columnStyles: {
+        0: { cellWidth: 40, fontStyle: 'bold', fillColor: [248, 250, 252], textColor: PDF_CORES.primaryDark },
+        1: { cellWidth: rm - lm - 40 },
+      },
+      margin: { left: lm, right: PDF_MARGEM, top: 16, bottom: 20 },
+    })
+    y = doc.lastAutoTable.finalY + 2
+
+    // Módulos do plano
+    const modulos = getModulos(programa)
+    if (modulos.length > 0) {
+      autoTable(doc, {
+        startY: y,
+        head: [['Módulo / Datas', 'Duração', 'Objetivo Específico e Competências Finais']],
+        body: modulos.map((m, i) => {
+          const competencias = [
+            m.Objetivo_Especifico ? `Objetivo: ${m.Objetivo_Especifico}` : '',
+            m.Competencias ? `Competências: ${m.Competencias}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n')
+          return [
+            `Módulo ${String(i + 1).padStart(2, '0')}: ${m.Nome || '—'}${m.Datas ? `\n${m.Datas}` : ''}`,
+            m.Duracao || '—',
+            competencias || '—',
+          ]
+        }),
+        theme: 'grid',
+        styles: { fontSize: 6.9, cellPadding: 1.6, textColor: PDF_CORES.dark, lineColor: PDF_CORES.grayLighter, lineWidth: 0.15, valign: 'top', overflow: 'linebreak' },
+        headStyles: { fillColor: PDF_CORES.primary, textColor: PDF_CORES.white, fontStyle: 'bold', fontSize: 6.8, halign: 'left' },
+        alternateRowStyles: { fillColor: [246, 250, 248] },
+        columnStyles: {
+          0: { cellWidth: 44, fontStyle: 'bold' },
+          1: { cellWidth: 17, halign: 'center' },
+          2: { cellWidth: rm - lm - 61 },
+        },
+        margin: { left: lm, right: PDF_MARGEM, top: 16, bottom: 20 },
+      })
+      y = doc.lastAutoTable.finalY
+    } else {
+      doc.setFont('helvetica', 'italic')
+      doc.setFontSize(7)
+      doc.setTextColor(...PDF_CORES.gray)
+      doc.text('Sem módulos definidos para este plano.', lm + 1, y + 4)
+      y += 5
+    }
+
+    y += 7
+  })
+
+  desenharRodapesRelatorio(doc, contexto)
+
+  const dataArquivo = agora.toISOString().slice(0, 10)
+  doc.save(`Relatorio_Planos_Formacao_${dataArquivo}.pdf`)
+}
+
 // ============================================================
 // Componente
 // ============================================================
@@ -573,6 +891,7 @@ export default function ProgramasTab({
   const [motivo, setMotivo] = useState('')
   const [aprovandoId, setAprovandoId] = useState(null)
   const [aGerarPDF, setAGerarPDF] = useState(null)
+  const [aGerarRelatorio, setAGerarRelatorio] = useState(false)
 
   const podeCriar = ['admin', 'pedagogico', 'formador'].includes(userTipo)
   const podeDecidir = ['admin', 'pedagogico'].includes(userTipo)
@@ -777,6 +1096,28 @@ export default function ProgramasTab({
     }
   }
 
+  async function baixarRelatorio() {
+    if (!lista.length) {
+      showToast?.('Não há planos para incluir no relatório', 'warning')
+      return
+    }
+    setAGerarRelatorio(true)
+    try {
+      const contextoFiltro =
+        filtro === 'todos'
+          ? 'Todos os estados'
+          : `Estado: ${(ESTADO_META[filtro] || ESTADO_META.pendente).label}`
+      const contextoPesquisa = search.trim() ? `  •  Pesquisa: "${search.trim()}"` : ''
+      await gerarRelatorioPlanosPDF(lista, `${contextoFiltro}${contextoPesquisa}`)
+      showToast?.('Relatório PDF gerado com sucesso', 'success')
+    } catch (err) {
+      console.error(err)
+      showToast?.('Erro ao gerar o relatório PDF', 'error')
+    } finally {
+      setAGerarRelatorio(false)
+    }
+  }
+
   return (
     <div className="space-y-5">
       {/* Cabeçalho */}
@@ -794,15 +1135,28 @@ export default function ProgramasTab({
             </div>
           </div>
         </div>
-        {podeCriar && (
-          <button
-            onClick={abrirNovo}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#006c49]/20 transition-colors hover:bg-[#005a3d]"
-          >
-            <Plus className="size-4" />
-            Novo Plano
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {lista.length > 0 && (
+            <button
+              onClick={baixarRelatorio}
+              disabled={aGerarRelatorio}
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-[#006c49]/25 bg-white px-4 py-2.5 text-sm font-semibold text-[#006c49] transition-colors hover:bg-[#006c49]/5 disabled:opacity-50"
+              title="Gerar relatório PDF dos planos que estão a ser mostrados"
+            >
+              {aGerarRelatorio ? <Loader2 className="size-4 animate-spin" /> : <FileDown className="size-4" />}
+              Relatório PDF
+            </button>
+          )}
+          {podeCriar && (
+            <button
+              onClick={abrirNovo}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#006c49] px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#006c49]/20 transition-colors hover:bg-[#005a3d]"
+            >
+              <Plus className="size-4" />
+              Novo Plano
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Alerta de pendentes */}
