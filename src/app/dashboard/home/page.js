@@ -4316,7 +4316,8 @@ function AcademicoTab({
   matriculas,
   cursosList,
   formadoresList,
-  userTipo
+  userTipo,
+  formadorRestrito
 }) {
   const [searchTerm, setSearchTerm] = useState('')
   const [activeSubTab, setActiveSubTab] = useState('notas')
@@ -4325,7 +4326,7 @@ function AcademicoTab({
   const [filterStatus, setFilterStatus] = useState('')
   const [gerandoBoletim, setGerandoBoletim] = useState(false)
   const [gerandoAvaliacao, setGerandoAvaliacao] = useState(false)
-  const ehFormadorView = userTipo === 'formador'
+  const ehFormadorView = formadorRestrito !== undefined ? formadorRestrito : userTipo === 'formador'
 
   useEffect(() => {
     let filtered = [...(notas || [])]
@@ -6989,7 +6990,15 @@ export default function DashboardHome() {
   const loadData = async () => {
     try {
       const tipoUser = typeof window !== 'undefined' ? localStorage.getItem('userTipo') || 'admin' : 'admin'
-      const ehFormadorLogado = tipoUser === 'formador'
+      let permissoesCustom = null
+      try {
+        const rawPerm = typeof window !== 'undefined' ? localStorage.getItem('userPermissoes') : null
+        if (rawPerm) permissoesCustom = JSON.parse(rawPerm)
+      } catch { permissoesCustom = null }
+      if (!Array.isArray(permissoesCustom)) permissoesCustom = null
+      // Um formador sem permissoes proprias so ve os seus dados.
+      // Se o admin lhe deu permissoes proprias, os modulos dados funcionam por completo.
+      const ehFormadorLogado = tipoUser === 'formador' && permissoesCustom === null
        setLoading({ matriculas: true, turmas: true, cursos: true, formadores: true, pagamentos: true, saidas: true, salas: true, alugueres: true, notas: true, criterios: true })
        setDividasLoading(true)
       const token = localStorage.getItem('token')
@@ -7076,7 +7085,9 @@ export default function DashboardHome() {
       }
 
       const tipoAtual = (typeof window !== 'undefined' && localStorage.getItem('userTipo')) || userTipo
-      if (tipoAtual === 'admin' || tipoAtual === 'tesouraria') {
+      const podeVerEstoque = tipoAtual === 'admin'
+        || (permissoesCustom !== null ? permissoesCustom.includes('estoque') : tipoAtual === 'tesouraria')
+      if (podeVerEstoque) {
         await loadEstoque()
       }
       await loadProgramas()
@@ -7726,6 +7737,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
       localStorage.removeItem('userName')
       localStorage.removeItem('userEmail')
       localStorage.removeItem('userId')
+      localStorage.removeItem('userPermissoes')
     }
     router.push('/auth/login')
   }
@@ -7800,6 +7812,8 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
           const tipo = data.user.tipo || 'pedagogico'
           const permissoesRaw = parsePermissoesUser(data.user.permissoes)
           setUserPermissoes(permissoesRaw)
+          if (permissoesRaw !== null) localStorage.setItem('userPermissoes', JSON.stringify(permissoesRaw))
+          else localStorage.removeItem('userPermissoes')
           const modulosPermitidos = tipo === 'admin'
             ? null
             : (permissoesRaw !== null ? permissoesRaw : (PERMISSOES_PADRAO_TIPO[tipo] || []))
@@ -7858,7 +7872,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
     if (userTipo === 'formador' && !Array.isArray(userPermissoes)) {
       switch (activeTab) {
         case 'academico':
-          return <AcademicoTab notas={notas} loading={loading.notas} onEdit={(data) => handleOpenModal('notas', data)} onDelete={(id) => handleConfirmDelete(id, 'notas')} onView={(data) => handleOpenModal('view', data, 'notas')} onCreate={() => handleOpenModal('notas')} onGerarBoletim={handleGerarBoletim} onGerarAvaliacao={generateAvaliacaoPDF} matriculas={matriculas} cursosList={cursosList} formadoresList={formadoresList} userTipo={userTipo} />
+          return <AcademicoTab notas={notas} loading={loading.notas} onEdit={(data) => handleOpenModal('notas', data)} onDelete={(id) => handleConfirmDelete(id, 'notas')} onView={(data) => handleOpenModal('view', data, 'notas')} onCreate={() => handleOpenModal('notas')} onGerarBoletim={handleGerarBoletim} onGerarAvaliacao={generateAvaliacaoPDF} matriculas={matriculas} cursosList={cursosList} formadoresList={formadoresList} userTipo={userTipo} formadorRestrito={userTipo === 'formador' && !Array.isArray(userPermissoes)} />
         case 'programas':
           return <ProgramasTab programas={programas} loading={programasLoading} userTipo={userTipo} userNome={userNome} userId={userId} onRefresh={loadProgramas} showToast={showToast} />
         case 'estoque':
@@ -7885,7 +7899,7 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
       case 'tesouraria':
         return <TesourariaTab pagamentos={pagamentos} loading={loading.pagamentos} loadingMatriculas={loading.matriculas} stats={statsFinanceiro} inadimplentes={inadimplentes} matriculas={matriculas} cursos={cursos} saidas={saidas} onCreateSaida={() => handleOpenModal('saidas')} onEditSaida={(data) => handleOpenModal('saidas', data)} onDeleteSaida={(id) => handleConfirmDelete(id, 'saidas')} onViewSaida={(data) => handleOpenModal('view', data, 'saidas')} onGerarSaidaPDF={generateSaidaPDF} onEdit={(data) => handleOpenModal('pagamentos', data)} onDelete={(id) => handleConfirmDelete(id, 'pagamentos')} onView={(data) => handleOpenModal('view', data, 'pagamentos')} onCreate={() => handleOpenModal('pagamentos')} onGeneratePDF={generateRelatorioFinanceiro} onGerarComprovativo={generateComprovativoPDF} onEditMatricula={(data) => handleOpenModal('matriculas', data)} onDeleteMatricula={(id) => handleConfirmDelete(id, 'matriculas')} onViewMatricula={(data) => handleOpenModal('view', data, 'matriculas')} onCreateMatricula={() => handleOpenModal('matriculas')} dividas={dividas} dividasLoading={dividasLoading} onGerarNotaCobranca={generateNotaCobrancaPDF} onGerarNotasCobrancaAll={generateNotasCobrancaAllPDF} onViewDivida={(data) => handleOpenModal('view', data, 'dividas')} salas={salas} alugueres={alugueres} onCreateAluguer={() => handleOpenModal('alugueres')} onEditAluguer={(data) => handleOpenModal('alugueres', data)} onDeleteAluguer={(id) => handleConfirmDelete(id, 'alugueres')} onViewAluguer={(data) => handleOpenModal('view', data, 'alugueres')} onGerarAluguerPDF={generateAluguerPDF} onCreateSala={() => handleOpenModal('salas')} onEditSala={(data) => handleOpenModal('salas', data)} onDeleteSala={(id) => handleConfirmDelete(id, 'salas')} onViewSala={(data) => handleOpenModal('view', data, 'salas')} onRecalcularValorAluguer={recalcularValorAluguer} />
       case 'academico':
-        return <AcademicoTab notas={notas} loading={loading.notas} onEdit={(data) => handleOpenModal('notas', data)} onDelete={(id) => handleConfirmDelete(id, 'notas')} onView={(data) => handleOpenModal('view', data, 'notas')} onCreate={() => handleOpenModal('notas')} onGerarBoletim={handleGerarBoletim} onGerarAvaliacao={generateAvaliacaoPDF} matriculas={matriculas} cursosList={cursosList} formadoresList={formadoresList} userTipo={userTipo} />
+        return <AcademicoTab notas={notas} loading={loading.notas} onEdit={(data) => handleOpenModal('notas', data)} onDelete={(id) => handleConfirmDelete(id, 'notas')} onView={(data) => handleOpenModal('view', data, 'notas')} onCreate={() => handleOpenModal('notas')} onGerarBoletim={handleGerarBoletim} onGerarAvaliacao={generateAvaliacaoPDF} matriculas={matriculas} cursosList={cursosList} formadoresList={formadoresList} userTipo={userTipo} formadorRestrito={userTipo === 'formador' && !Array.isArray(userPermissoes)} />
       case 'estoque':
         return <EstoqueTab produtos={produtos} movimentos={movimentos} requisicoes={requisicoes} resumo={estoqueResumo} loading={loading.estoque} isAdmin={isAdmin} podeGerir={isAdmin || userTipo === 'tesouraria'} podeAprovar={isAdmin || userTipo === 'tesouraria'} onCreateProduto={handleEstoqueSubmit} onDeleteProduto={handleEliminarProduto} onRegistarMovimento={handleRegistarMovimento} onCriarRequisicao={handleCriarRequisicao} onAprovarRequisicao={(r) => handleDecidirRequisicao(r, 'aprovar')} onRejeitarRequisicao={(r) => handleDecidirRequisicao(r, 'rejeitar')} onCancelarRequisicao={(r) => handleDecidirRequisicao(r, 'cancelar')} onGerarPDF={gerarRelatorioEstoquePDF} />
       case 'usuarios':
