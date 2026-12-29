@@ -1283,13 +1283,11 @@ function Sidebar({ isOpen, setIsOpen, activeTab, setActiveTab, onLogout, userTip
   }
 
   // Permissoes proprias dadas pelo administrador substituem as do tipo.
-  // O Dashboard fica sempre visivel. Utilizadores so para administradores.
-  const permissoesProprias = userTipo !== 'admin' && Array.isArray(userPermissoes) ? userPermissoes : null
+  // O Dashboard tambem e uma permissao: so aparece se estiver marcado.
+  // Utilizadores so para administradores.
   const visibleTabs = userTipo === 'admin'
     ? allowedTabs.admin
-    : (permissoesProprias !== null
-      ? ['dashboard', ...permissoesProprias.filter(id => id !== 'dashboard' && id !== 'usuarios')]
-      : (allowedTabs[userTipo] || allowedTabs.admin))
+    : (permissoesEfetivas(userTipo, userPermissoes) || []).filter(id => id !== 'usuarios')
   const filteredMenuItems = menuItems.filter(item => visibleTabs.includes(item.id))
 
   const handleLogout = () => {
@@ -4590,7 +4588,7 @@ function AccessDenied() {
           </div>
         </div>
         <h1 className="font-serif text-2xl sm:text-3xl font-bold text-gray-900">Acesso Negado</h1>
-        <p className="mt-3 text-sm sm:text-base text-gray-600">Você não tem permissão para acessar esta área. Apenas administradores podem visualizar o dashboard.</p>
+        <p className="mt-3 text-sm sm:text-base text-gray-600">Você não tem permissão para acessar esta área. Peça a um administrador para lhe dar acesso a este módulo.</p>
         <button onClick={() => router.push('/')} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-4 sm:px-6 py-2 sm:py-2.5 text-sm font-semibold text-white shadow-lg shadow-primary/25 transition-all hover:bg-primary/90 hover:shadow-xl">
           Voltar para o início
         </button>
@@ -4682,6 +4680,15 @@ function parsePermissoesUser(valor) {
   }
 }
 
+// Lista efetiva de modulos de um utilizador.
+// null = acesso total (administradores); array = apenas os modulos permitidos.
+function permissoesEfetivas(tipo, permissoesProprias) {
+  if (tipo === 'admin') return null
+  const proprias = parsePermissoesUser(permissoesProprias)
+  if (proprias !== null) return proprias
+  return PERMISSOES_PADRAO_TIPO[tipo] || []
+}
+
 function UsuariosTab() {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -4746,9 +4753,9 @@ function UsuariosTab() {
 
   const abrirPermissoes = (user) => {
     const proprias = parsePermissoesUser(user.permissoes)
-    const base = proprias !== null ? proprias : (PERMISSOES_PADRAO_TIPO[user.tipo] || ['dashboard'])
+    const base = proprias !== null ? proprias : (PERMISSOES_PADRAO_TIPO[user.tipo] || [])
     setPermUser(user)
-    setPermSelecionadas(base.filter(id => id !== 'dashboard'))
+    setPermSelecionadas(base)
   }
 
   const togglePermissao = (id) => {
@@ -4939,22 +4946,21 @@ function UsuariosTab() {
             </div>
 
             <p className="mt-3 rounded-lg bg-[#f7f9fb] px-3 py-2 text-[11px] text-[#45474c]">
-              Escolha os módulos que este utilizador pode abrir. O Dashboard está sempre disponível.
+              Escolha os módulos que este utilizador pode abrir. Marque ou desmarque o Dashboard conforme quiser dar acesso ao painel principal.
             </p>
 
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
               {MODULOS_PERMISSOES.map((m) => {
-                const bloqueado = m.id === 'dashboard'
-                const marcado = bloqueado || permSelecionadas.includes(m.id)
+                const marcado = permSelecionadas.includes(m.id)
                 return (
                   <label
                     key={m.id}
-                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs sm:text-sm transition-colors ${bloqueado ? 'border-[#eceef0] bg-[#f7f9fb] text-gray-400' : marcado ? 'border-[#006c49]/40 bg-[#006c49]/5 text-[#091426] cursor-pointer' : 'border-[#eceef0] bg-white text-[#45474c] cursor-pointer hover:bg-[#f7f9fb]'}`}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs sm:text-sm transition-colors ${marcado ? 'border-[#006c49]/40 bg-[#006c49]/5 text-[#091426] cursor-pointer' : 'border-[#eceef0] bg-white text-[#45474c] cursor-pointer hover:bg-[#f7f9fb]'}`}
                   >
                     <input
                       type="checkbox"
                       checked={marcado}
-                      disabled={bloqueado || savingPerm}
+                      disabled={savingPerm}
                       onChange={() => togglePermissao(m.id)}
                       className="size-4 accent-[#006c49]"
                     />
@@ -7790,19 +7796,13 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
             router.push('/auth/login?pendente=1')
             return
           }
-          if (data.user.tipo === 'recursos_humanos') {
-            setIsAdmin(false)
-            setIsChecking(false)
-            setIsLoading(false)
-            return
-          }
           setIsAdmin(true)
           const tipo = data.user.tipo || 'pedagogico'
           const permissoesRaw = parsePermissoesUser(data.user.permissoes)
           setUserPermissoes(permissoesRaw)
           const modulosPermitidos = tipo === 'admin'
             ? null
-            : (permissoesRaw !== null ? ['dashboard', ...permissoesRaw] : null)
+            : (permissoesRaw !== null ? permissoesRaw : (PERMISSOES_PADRAO_TIPO[tipo] || []))
           setUserTipo(tipo)
           setUserNome(data.user.Nome || data.user.nome || '')
           setUserEmail(data.user.Email || data.user.email || '')
@@ -7814,8 +7814,11 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
           const podeVer = (tab) => modulosPermitidos === null || modulosPermitidos.includes(tab)
           if (tipo === 'tesouraria' && podeVer('tesouraria')) setActiveTab('tesouraria')
           else if (tipo === 'pedagogico' && podeVer('matriculas')) setActiveTab('matriculas')
-          else if (tipo === 'formador' && modulosPermitidos === null) setActiveTab('academico')
-          else if (modulosPermitidos !== null) setActiveTab('dashboard')
+          else if (tipo === 'formador' && permissoesRaw === null && podeVer('academico')) setActiveTab('academico')
+          else {
+            const primeiraPermitida = TABS_VALIDAS.find(t => podeVer(t))
+            if (primeiraPermitida) setActiveTab(primeiraPermitida)
+          }
           // Link vindo de uma notificação: /dashboard/home?tab=inqueritos
           try {
             const tabUrl = new URLSearchParams(window.location.search).get('tab')
@@ -7847,7 +7850,11 @@ let y = await addPDFHeader(doc, 'AVALIAÇÃO POR CRITÉRIOS', [
 
   if (!isAdmin) { return <AccessDenied /> }
 
+  const permissoesDoUtilizador = permissoesEfetivas(userTipo, userPermissoes)
+  const podeAcederTab = (tab) => permissoesDoUtilizador === null || permissoesDoUtilizador.includes(tab)
+
   const renderContent = () => {
+    if (!podeAcederTab(activeTab)) return <AccessDenied />
     if (userTipo === 'formador' && !Array.isArray(userPermissoes)) {
       switch (activeTab) {
         case 'academico':
